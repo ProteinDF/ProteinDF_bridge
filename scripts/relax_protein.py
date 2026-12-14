@@ -158,7 +158,7 @@ class Relax(object):
         self._save_pdb(md1_input_pdb_filepath)
 
         leapin_templ = """
-        source leaprc.ff03.r1
+        source leaprc.protein.ff03.r1
         source leaprc.gaff
         ${load_ambparam_str}
 
@@ -173,7 +173,7 @@ class Relax(object):
         quit
         """
         leapin_templ = leapin_templ.lstrip('\n')
-        leapin_templ = bridge.Utils.unindent_block(leapin_templ)
+        leapin_templ = bridge.StrUtils.unindent_block(leapin_templ)
 
         load_ambparam_str = self._get_load_ambparam_str()
         ssbond_str = self._get_SS_bond_cmd()
@@ -223,7 +223,8 @@ class Relax(object):
         solcap_closeness = max(distance + 10.0, 30.0)
 
         leapin_templ = """
-        source leaprc.ff03.r1
+        source leaprc.protein.ff03.r1
+        source leaprc.water.tip3p
         source leaprc.gaff
         ${load_ambparam_str}
 
@@ -251,7 +252,7 @@ class Relax(object):
         })
 
         leapin_templ = leapin_templ.lstrip('\n')
-        leapin_templ = bridge.Utils.unindent_block(leapin_templ)
+        leapin_templ = bridge.StrUtils.unindent_block(leapin_templ)
 
         # output
         self._logger.info('save leap.in file: {}'.format(
@@ -265,7 +266,7 @@ class Relax(object):
         self._save_pdb(md3_input_pdb_filepath)
 
         leapin_templ = """
-        source leaprc.ff03.r1
+        source leaprc.protein.ff03.r1
         source leaprc.gaff
         ${load_ambparam_str}
 
@@ -280,7 +281,7 @@ class Relax(object):
         quit
         """
         leapin_templ = leapin_templ.lstrip('\n')
-        leapin_templ = bridge.Utils.unindent_block(leapin_templ)
+        leapin_templ = bridge.StrUtils.unindent_block(leapin_templ)
 
         load_ambparam_str = self._get_load_ambparam_str()
         ssbond_str = self._get_SS_bond_cmd()
@@ -585,8 +586,8 @@ class Relax(object):
         &end
         """
         mdin_templ = mdin_templ.lstrip('\n')
-        mdin_templ = bridge.Utils.unindent_block(mdin_templ)
-        mdin_templ = bridge.Utils.add_spaces(mdin_templ, 2)
+        mdin_templ = bridge.StrUtils.unindent_block(mdin_templ)
+        mdin_templ = bridge.StrUtils.add_spaces(mdin_templ, 2)
 
         f = open('md1.in', 'w')
         f.write(mdin_templ)
@@ -606,8 +607,8 @@ class Relax(object):
         &end
         """
         mdin_templ = mdin_templ.lstrip('\n')
-        mdin_templ = bridge.Utils.unindent_block(mdin_templ)
-        mdin_templ = bridge.Utils.add_spaces(mdin_templ, 2)
+        mdin_templ = bridge.StrUtils.unindent_block(mdin_templ)
+        mdin_templ = bridge.StrUtils.add_spaces(mdin_templ, 2)
 
         (start, end) = self._get_wat_residues()
         belly_mask = ':{start}-{end}'.format(start=start,
@@ -637,8 +638,8 @@ class Relax(object):
         &end
         """
         mdin_templ = mdin_templ.lstrip('\n')
-        mdin_templ = bridge.Utils.unindent_block(mdin_templ)
-        mdin_templ = bridge.Utils.add_spaces(mdin_templ, 2)
+        mdin_templ = bridge.StrUtils.unindent_block(mdin_templ)
+        mdin_templ = bridge.StrUtils.add_spaces(mdin_templ, 2)
 
         (start, end) = self._get_ion_residues()
         belly_mask = ':{start}-{end}'.format(start=start,
@@ -765,7 +766,7 @@ class Relax(object):
         leapで処理できる残基名(?)をregistered_groupに取得
         """
         leapin_templ = """
-        source leaprc.ff03.r1
+        source leaprc.protein.ff03.r1
         source leaprc.gaff
         quit
         """
