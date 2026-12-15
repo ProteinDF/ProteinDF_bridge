@@ -31,6 +31,10 @@ from .matrix import Matrix
 class Superposer(object):
     """ """
 
+    # A row of the Kabsch `b` matrix whose squared norm is below this fraction of the largest
+    # one is treated as zero (rank-deficient covariance, i.e. a coplanar point set).
+    _RANK_DEFICIENCY_TOLERANCE = 1.0e-9
+
     def __init__(self, atom_group1, atom_group2):
         """
         @param atom_group1[in] the molecular group for which the RMSD and rotation matrix are computed
@@ -284,18 +288,42 @@ class Superposer(object):
         a = self._make_right_handed(eigvec)
 
         b = Matrix(3, 3)
+        norm_sq = [0.0, 0.0, 0.0]
         for i in range(3):
             for j in range(3):
                 for k in range(3):
                     v = r.get(j, k) * a.get(i, k)
                     b.add(i, j, v)
 
-            # normalize b[i]
-            w = 0.0
+            # squared norm of b[i] (= the i-th eigenvalue of R^T R)
             for j in range(3):
-                w += b.get(i, j) * b.get(i, j)
+                norm_sq[i] += b.get(i, j) * b.get(i, j)
 
-            t = math.sqrt(1.0 / w)
+        # For coplanar point sets (e.g. exactly three points) R has rank 2, so one row of b is
+        # numerically zero. Dividing by its norm gives NaN (or amplifies round-off into a random
+        # direction). Rebuild such a row as the cross product of the other two (the standard
+        # Kabsch treatment) so that the result stays a proper rotation.
+        max_w = max(norm_sq)
+        degenerate = [
+            i for i in range(3) if norm_sq[i] <= self._RANK_DEFICIENCY_TOLERANCE * max_w
+        ]
+        if len(degenerate) == 1:
+            i = degenerate[0]
+            j = (i + 1) % 3
+            k = (i + 2) % 3
+            vj = Vector(3)
+            vk = Vector(3)
+            for c in range(3):
+                vj[c] = b.get(j, c) / math.sqrt(norm_sq[j])
+                vk[c] = b.get(k, c) / math.sqrt(norm_sq[k])
+            cross = self._calc_vector_product(vj, vk)
+            for c in range(3):
+                b.set(i, c, cross[c])
+            norm_sq[i] = 1.0
+
+        # normalize b[i]
+        for i in range(3):
+            t = math.sqrt(1.0 / norm_sq[i])
             for j in range(3):
                 v = b.get(i, j)
                 b.set(i, j, v * t)
