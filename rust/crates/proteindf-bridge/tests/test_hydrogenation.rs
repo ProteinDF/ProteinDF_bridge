@@ -278,7 +278,9 @@ fn test_hydrogenation_guard_not_bypassed_by_explicit_fit_atoms() {
     );
 
     // Case B: User forces auto_exclude = false with 'O' included.
-    // The ~170 deg psi discrepancy distorts the fit, resulting in invalid CA-HA length (> 1.5 A).
+    // Each hydrogen is placed by a fit local to its parent heavy atom (here CA with its
+    // neighbours N, C and CB), so the carbonyl 'O' (whose ~170 deg psi discrepancy used to
+    // distort the whole-residue fit and push CA-HA beyond 1.5 A) no longer reaches HA.
     let options_forced = HydrogenationOptions {
         fit_heavy_atoms: Some(&["N", "CA", "C", "O", "CB"]),
         auto_exclude_distorted_atoms: false,
@@ -290,8 +292,8 @@ fn test_hydrogenation_guard_not_bypassed_by_explicit_fit_atoms() {
         &h_forced.pickup_atoms("HA")[0].xyz,
     );
     assert!(
-        ca_ha_dist_forced > 1.5,
-        "With auto_exclude=false and 'O' forced, CA-HA length should show distortion (> 1.5 A), got {ca_ha_dist_forced:.3} A"
+        (0.95..=1.15).contains(&ca_ha_dist_forced),
+        "With the local fit, CA-HA must stay valid even when 'O' is forced into the fit set, got {ca_ha_dist_forced:.3} A"
     );
 }
 
