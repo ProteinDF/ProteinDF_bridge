@@ -23,19 +23,15 @@ from .superposer import Superposer
 from .matrix import Matrix
 from .atomgroup import AtomGroup
 from .atom import Atom
-from .functions import load_msgpack
+from .functions import load_msgpack, split_residue_key
 from .position import Position
-from .error import BrInputError
+from .error import BrInputError, BrValueError
 
 # from .xyz import Xyz
 
-import os
-import sys
 import math
 import re
-
-# import pkg_resources
-import importlib.resources
+from importlib.resources import files
 
 import logging
 
@@ -44,17 +40,14 @@ logger = logging.getLogger(__name__)
 
 class Modeling:
     # ACE-ALA-NME coordination data
-    # The obtained method of `data` path is based on `pkgutil.get_data()`
-    _ACE_ALA_NME_path_base = os.path.join(
-        os.path.dirname(sys.modules["proteindf_bridge"].__file__), "data", "ACE_ALA_NME_{}.brd"
-    )
     _ACE_ALA_NME_conformers = ["trans1", "trans2", "cis1", "cis2"]
 
     def __init__(self):
         self._ACE_ALA_NME = {}
+        data_dir = files("proteindf_bridge").joinpath("data")
         for conformer in self._ACE_ALA_NME_conformers:
-            brd_path = self._ACE_ALA_NME_path_base.format(conformer)
-            atomgroup = AtomGroup(load_msgpack(brd_path))
+            brd_path = data_dir.joinpath(f"ACE_ALA_NME_{conformer}.brd")
+            atomgroup = AtomGroup(load_msgpack(str(brd_path)))
             assert atomgroup.get_number_of_all_atoms() > 0
             self._ACE_ALA_NME[conformer] = atomgroup
 
@@ -65,7 +58,7 @@ class Modeling:
     # -----------------------------------------------------------------
     def get_ACE_simple(self, next_aa):
         """
-        隣のC-alphaの位置をメチル基にする。
+        Turn the neighboring C-alpha position into a methyl group.
         """
         answer = AtomGroup()
 
@@ -93,7 +86,7 @@ class Modeling:
 
     def get_NME_simple(self, next_aa):
         """
-        隣のC-alphaの位置をメチル基にする。
+        Turn the neighboring C-alpha position into a methyl group.
         """
         answer = AtomGroup()
 
@@ -129,10 +122,11 @@ class Modeling:
     # -----------------------------------------------------------------
     def get_ACE(self, res, next_aa=None):
         """
-        template (ACE-ALA-NME) format:
-        HH3[1-3]-CH3-C -  N-CA(HA)-C-    N-CH3-HH3[1-3]
-                     ||   | |      ||    |
-                     O    H CB     O     H
+        template (ACE-ALA-NME) format::
+
+            HH3[1-3]-CH3-C -  N-CA(HA)-C-    N-CH3-HH3[1-3]
+                         ||   | |      ||    |
+                         O    H CB     O     H
         """
         AAN = None
         rmsd_min = 1000.0
@@ -145,7 +139,7 @@ class Modeling:
                 AAN = matched
 
         if rmsd_min > 1.0:
-            logger.warn("RMSD value is too large: {}".format(rmsd))
+            logger.warning("RMSD value is too large: {}".format(rmsd))
 
         answer = AtomGroup(AAN["1"])
         answer.path = "/ACE"
@@ -179,10 +173,11 @@ class Modeling:
 
     def get_NME(self, res, next_aa=None):
         """
-        template (ACE-ALA-NME) format:
-        HH3[1-3]-CH3-C -  N-CA(HA)-C-    N-CH3-HH3[1-3]
-                     ||   | |      ||    |
-                     O    H CB     O     H
+        template (ACE-ALA-NME) format::
+
+            HH3[1-3]-CH3-C -  N-CA(HA)-C-    N-CH3-HH3[1-3]
+                         ||   | |      ||    |
+                         O    H CB     O     H
         """
         AAN = None
         rmsd_min = 1000.0
@@ -195,7 +190,7 @@ class Modeling:
                 AAN = matched
 
         if rmsd_min > 1.0:
-            logger.warn("RMSD value is too large: {}".format(rmsd))
+            logger.warning("RMSD value is too large: {}".format(rmsd))
 
         answer = AtomGroup(AAN["3"])
         answer.path = "/NME"
@@ -229,9 +224,9 @@ class Modeling:
 
     def _match_residues(self, res1, res2, max_number_of_atoms=-1):
         """
-        2つのアミノ酸残基のN, H, CA, HA, C, Oの原子を突き合わせる。
-        アミノ酸残基がプロリンだった場合は、CDの炭素をHに命名する。
-        GLYはHA1, HA2とあるので突き合せない。
+        Match up the N, H, CA, HA, C, and O atoms of two amino acid residues.
+        If the residue is proline, the CD carbon is renamed to H.
+        GLY has HA1 and HA2, so it is not matched.
         """
         atom_names = ["CA", "O", "C", "N", "CB", "HA"]
         if max_number_of_atoms == -1:
@@ -272,9 +267,9 @@ class Modeling:
     # -----------------------------------------------------------------
     def add_methyl(self, C1, C2):
         """
-        -CH3の水素を付加
+        Add the hydrogens of -CH3.
 
-        C1に水素を付加
+        Add a hydrogen to C1.
         """
         assert isinstance(C1, Atom)
         assert isinstance(C2, Atom)
@@ -317,21 +312,21 @@ class Modeling:
         sin_input = math.sin(angle)
         cos_input = math.cos(angle)
 
-        # z軸まわりに120度回転
+        # rotate 120 degrees around the z-axis
         # z1_rot = Matrix(3, 3)
         # z1_rot.set(0, 0,  cos23)
         # z1_rot.set(0, 1, -sin23)
         # z1_rot.set(1, 0,  sin23)
         # z1_rot.set(1, 1,  cos23)
         # z1_rot.set(2, 2,  1.0)
-        # z軸まわりに240度回転
+        # rotate 240 degrees around the z-axis
         # z2_rot = Matrix(3, 3)
         # z2_rot.set(0, 0,  cos43)
         # z2_rot.set(0, 1, -sin43)
         # z2_rot.set(1, 0,  sin43)
         # z2_rot.set(1, 1,  cos43)
         # z2_rot.set(2, 2,  1.0)
-        # y軸まわりに回転
+        # rotate around the y-axis
         # y_rot = Matrix(3, 3)
         # y_rot.set(0, 0,  cos_input)
         # y_rot.set(0, 2, -sin_input)
@@ -351,7 +346,7 @@ class Modeling:
         # pos_H3.rotate(z2_rot)
         # pos_H3 *= length
 
-        # X-Z平面上、Y軸に対してangle度開く
+        # open by angle degrees about the Y-axis, in the X-Z plane
         xz_rot = Matrix(3, 3)
         xz_rot.set(0, 0, cos_input)
         xz_rot.set(0, 2, -sin_input)
@@ -359,7 +354,7 @@ class Modeling:
         xz_rot.set(2, 2, cos_input)
         xz_rot.set(1, 1, 1.0)
 
-        # X-Y平面上、Z軸に対して120度開く
+        # open by 120 degrees about the Z-axis, in the X-Y plane
         xy_rot = Matrix(3, 3)
         xy_rot.set(0, 0, cos23)
         xy_rot.set(0, 1, -sin23)
@@ -408,12 +403,12 @@ class Modeling:
     # -----------------------------------------------------------------
     def select_residues(self, chain, from_resid, to_resid):
         """
-        連続したアミノ酸残基を返す
+        Return consecutive amino acid residues.
         """
         answer = AtomGroup()
-        for resid, res in chain.groups():
-            resid = int(resid)
-            if from_resid <= resid <= to_resid:
+        for resid_key, res in chain.groups():
+            resid_int, _ = split_residue_key(resid_key)
+            if from_resid <= resid_int <= to_resid:
                 answer |= res
 
         return answer
@@ -421,7 +416,14 @@ class Modeling:
     # -----------------------------------------------------------------
     def arbitary_rotate_matrix(self, in_a, in_b):
         """
-        ベクトルaをbへ合わせる回転行列(3x3)を返す
+        Return the rotation matrix R (3x3) such that applying R to `in_b`
+        yields a vector pointing in the direction of `in_a`
+        (i.e. R.dot(in_b) is parallel to in_a; see add_methyl/get_NH3 usage,
+        which rotate a template's own reference axis (in_b) onto a real
+        bond direction (in_a)).
+
+        Computed using Rodrigues' rotation formula, and the resulting matrix
+        is orthonormal.
         """
         assert isinstance(in_a, Position)
         assert isinstance(in_b, Position)
@@ -447,7 +449,7 @@ class Modeling:
         rot.set(0, 2, nx * nz * (1.0 - cos_theta) - ny * sin_theta)
         rot.set(1, 0, nx * ny * (1.0 - cos_theta) - nz * sin_theta)
         rot.set(1, 1, ny * ny * (1.0 - cos_theta) + cos_theta)
-        rot.set(1, 2, nx * nz * (1.0 - cos_theta) + nx * sin_theta)
+        rot.set(1, 2, ny * nz * (1.0 - cos_theta) + nx * sin_theta)
         rot.set(2, 0, nx * nz * (1.0 - cos_theta) + ny * sin_theta)
         rot.set(2, 1, ny * nz * (1.0 - cos_theta) - nx * sin_theta)
         rot.set(2, 2, nz * nz * (1.0 - cos_theta) + cos_theta)
@@ -479,9 +481,9 @@ class Modeling:
 
     def _neutralize_Nterm(self, res):
         """
-        N末端側を中性化するためにCl-(AtomGroup)を返す
+        Return a Cl- (AtomGroup) to neutralize the N-terminal side.
 
-        H1, N2, HXT(or H3)が指定されている必要があります。
+        H1, N2, and HXT (or H3) must be specified.
         """
         ag = AtomGroup()
         ag.set_atom("N", res["N"])
@@ -516,7 +518,7 @@ class Modeling:
 
     def neutralize_Cterm(self, res):
         """
-        C末端側を中性化するためにNa+(AtomGroup)を返す
+        Return a Na+ (AtomGroup) to neutralize the C-terminal side.
         """
         ag = AtomGroup()
         ag.set_atom("C", res["C"])
@@ -572,9 +574,9 @@ class Modeling:
 
     def neutralize_ARG(self, res, case=0):
         """
-        case: 0; 中央
-        case: 1; NH1側
-        case: 2; NH2側
+        case: 0; center
+        case: 1; NH1 side
+        case: 2; NH2 side
         """
         case = int(case)
         pos = Position()
@@ -620,8 +622,7 @@ class Modeling:
 
     # ------------------------------------------------------------------
     def neutralize_FAD(self, ag):
-        print("neutralize_FAD")
-        print(ag)
+        logger.debug("neutralize_FAD: %s", ag)
         answer = AtomGroup()
 
         POO1 = AtomGroup()
@@ -633,7 +634,7 @@ class Modeling:
         elif ag.has_atom("OP1"):
             POO1.set_atom("O1", ag["OP1"])
         else:
-            raise
+            raise BrValueError(ag, 'missing atom "O1P" or "OP1"')
 
         # amber format: OP2, pdb: O2P
         if ag.has_atom("O2P"):
@@ -641,7 +642,7 @@ class Modeling:
         elif ag.has_atom("OP2"):
             POO1.set_atom("O2", ag["OP2"])
         else:
-            raise
+            raise BrValueError(ag, 'missing atom "O2P" or "OP2"')
 
         Na1 = Atom(symbol="Na", name="Na", position=self._get_neutralize_pos_POO_type(POO1))
 
@@ -664,7 +665,7 @@ class Modeling:
         H3 = ag["H3"]
         N = ag["N"]
 
-        # 重心を計算
+        # compute the centroid
         M = Position(
             (H1.xyz.x + H2.xyz.x + H3.xyz.x) / 3.0,
             (H1.xyz.y + H2.xyz.y + H3.xyz.y) / 3.0,
@@ -696,7 +697,7 @@ class Modeling:
         O2 = ag["O2"]
         C = ag["C"]
 
-        # 中点を計算
+        # compute the midpoint
         M = Position(0.5 * (O1.xyz.x + O2.xyz.x), 0.5 * (O1.xyz.y + O2.xyz.y), 0.5 * (O1.xyz.z + O2.xyz.z))
         vCM = M - C.xyz
         vCM.norm()

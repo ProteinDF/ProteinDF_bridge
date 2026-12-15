@@ -20,6 +20,7 @@
 # along with ProteinDF.  If not, see <http://www.gnu.org/licenses/>.
 
 import re
+import warnings
 
 from .atom import Atom
 from .position import Position
@@ -32,21 +33,21 @@ logger = logging.getLogger(__name__)
 
 class Select(object):
     """
-    Selecterインターフェースクラス
+    Selecter interface class.
     """
 
     def is_match(self, obj):
         """
-        条件に適合した場合、Trueを返す
+        Return True if the condition is matched.
 
-        サブクラスはこのメソッドを実装すること
+        Subclasses must implement this method.
         """
         return False
 
 
 class Select_Symbol(Select):
     """
-    原子記号で選択する
+    Select by atomic symbol.
     """
 
     def __init__(self, atom_symbol):
@@ -76,19 +77,27 @@ class Select_Name(Select):
 
 
 class Select_Path(Select):
-    """ """
+    """
+    .. deprecated::
+       Use :class:`Select_Path_wildcard` instead.
+       Will be removed in a future version.
+    """
 
     def __init__(self, query, use_wildcard=True):
+        warnings.warn(
+            "Select_Path is deprecated, use Select_Path_wildcard instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         self._query = StrUtils.to_unicode(query)
         self._is_used_wildcard = use_wildcard
 
         if use_wildcard:
-            logger.warning("Select_Path() is obsolete. please use Select_Path_wildcard().")
             self._regex_selecter = self._prepare(query)
 
     def _prepare(self, query):
-        query = re.sub("(?<!\\\)\*", ".*", query)
-        query = re.sub("(?<!\\\)\?", "?", query)
+        query = re.sub(r"(?<!\\)\*", ".*", query)
+        query = re.sub(r"(?<!\\)\?", "?", query)
         query = "^" + query + "$"
 
         return Select_PathRegex(query)
@@ -129,8 +138,8 @@ class Select_Path_wildcard(Select):
         self._regex_selecter = self._prepare(query)
 
     def _prepare(self, query):
-        query = re.sub("(?<!\\\)\*", ".*", query)
-        query = re.sub("(?<!\\\)\?", "?", query)
+        query = re.sub(r"(?<!\\)\*", ".*", query)
+        query = re.sub(r"(?<!\\)\?", "?", query)
         query = "^" + query + "$"
 
         return Select_PathRegex(query)
@@ -141,7 +150,7 @@ class Select_Path_wildcard(Select):
 
 class Select_PathRegex(Select):
     """
-    pathに対する正規表現で選択する
+    Select by a regular expression matched against the path.
     """
 
     def __init__(self, query):
@@ -159,7 +168,7 @@ class Select_PathRegex(Select):
 
 class Select_Range(Select):
     """
-    半径で選択する
+    Select by radius.
     """
 
     def __init__(self, pos, d):
@@ -201,7 +210,7 @@ class Select_Atom(Select):
 
 
 class Select_AtomGroup(Select):
-    """reference atomgroupと同じ原子が存在しているものを返す"""
+    """Return the atoms that also exist in the reference atomgroup."""
 
     def __init__(self, ref_atomgroup, range=1.0e-5):
         from .atomgroup import AtomGroup

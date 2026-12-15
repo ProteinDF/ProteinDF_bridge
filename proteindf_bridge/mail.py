@@ -25,13 +25,16 @@ import smtplib
 from email.mime.text import MIMEText
 from email.header import Header
 from email.utils import formatdate
-try:
-    import configparser
-except ImportError:
-    # for Python 2.x
-    import ConfigParser as configparser
+import configparser
 
 class Mail(object):
+    """
+    NOTE: `smtp_password` is stored in plaintext by `save_config()`/
+    `load_config()` (a plain INI file). Restrict the config file's
+    permissions (e.g. `chmod 600`) yourself; this class performs no
+    encryption or permission management on the password.
+    """
+
     def __init__(self):
         self.smtp_server = "localhost"
         self.smtp_port = None
@@ -45,32 +48,32 @@ class Mail(object):
         self.text = ""
 
     def load_config(self, path):
-        ini = ConfigParser.SafeConfigParser()
+        ini = configparser.ConfigParser()
         if os.path.exists(path):
-            f = open(INI_FILE, "r")
-            ini.readfp(f)
-            f.close()
+            with open(path, "r") as f:
+                ini.read_file(f)
 
-        self.smtp_server = ini.get('mail', 'smtp_server')
-        self.smtp_port = ini.get('mail', 'smtp_port')
-        self.use_SSL = ini.get('mail', 'use_SSL')
-        self.smtp_account = ini.get('mail', 'smtp_account')
-        self.smtp_password = ini.get('mail', 'smtp_password')
-        self.from_address = ini.get('mail', 'from_address')
+        if ini.has_section('mail'):
+            self.smtp_server = ini.get('mail', 'smtp_server', fallback=self.smtp_server)
+            port = ini.get('mail', 'smtp_port', fallback=None)
+            self.smtp_port = int(port) if port and port != 'None' else None
+            self.use_SSL = ini.getboolean('mail', 'use_SSL', fallback=self.use_SSL)
+            self.smtp_account = ini.get('mail', 'smtp_account', fallback=self.smtp_account)
+            self.smtp_password = ini.get('mail', 'smtp_password', fallback=self.smtp_password)
+            self.from_address = ini.get('mail', 'from_address', fallback=self.from_address)
         
     def save_config(self, path):
-        ini = ConfigParser.SafeConfigParser()
+        ini = configparser.ConfigParser()
         ini.add_section('mail')
         ini.set('mail', 'smtp_server', self.smtp_server)
         ini.set('mail', 'smtp_port', str(self.smtp_port))
         ini.set('mail', 'use_SSL', str(self.use_SSL))
         ini.set('mail', 'smtp_account', self.smtp_account)
-        ini.set('mail', 'smtp_password', self.smtp_password)
+        ini.set('mail', 'smtp_password', self.smtp_password)  # NOTE: stored in plaintext, see class docstring
         ini.set('mail', 'from_address', self.from_address)
-        
-        f = open(path, 'w')
-        ini.write(f)
-        f.close()
+
+        with open(path, 'w') as f:
+            ini.write(f)
         
     def send(self):
         msg = MIMEText(self.text.encode(self.charset),

@@ -31,10 +31,14 @@ from .matrix import Matrix
 class Superposer(object):
     """ """
 
+    # A row of the Kabsch `b` matrix whose squared norm is below this fraction of the largest
+    # one is treated as zero (rank-deficient covariance, i.e. a coplanar point set).
+    _RANK_DEFICIENCY_TOLERANCE = 1.0e-9
+
     def __init__(self, atom_group1, atom_group2):
         """
-        @param atom_group1[in] RMSD・回転行列を求めたい分子団
-        @param atom_group2[in] 基準となる分子団
+        @param atom_group1[in] the molecular group for which the RMSD and rotation matrix are computed
+        @param atom_group2[in] the reference molecular group
         """
         self._atomgroup1 = AtomGroup(atom_group1)
         self._atomgroup2 = AtomGroup(atom_group2)
@@ -122,7 +126,7 @@ class Superposer(object):
     # -----------------------------------------------------------------
 
     def _get_update_positions1(self):
-        # positions1 を回転
+        # rotate positions1
         if self._update_positions1 is None:
             self._update_positions1 = copy.deepcopy(self.shift_positions1)
             for i in range(len(self.positions1)):
@@ -133,7 +137,7 @@ class Superposer(object):
     # -----------------------------------------------------------------
 
     def _get_update_positions2(self):
-        # positions2 はそのまま
+        # positions2 is left unchanged
         if self._update_positions2 is None:
             self._update_positions2 = copy.deepcopy(self.shift_positions2)
         return self._update_positions2
@@ -150,13 +154,13 @@ class Superposer(object):
     # -----------------------------------------------------------------
 
     def superimpose(self, atomgroup):
-        # positions1 を移動
+        # shift positions1
         answer = AtomGroup(atomgroup)
         answer.shift_by(-self.center1)
 
         answer.rotate(self.rotation_mat)
 
-        # positions2 のcenterに移動
+        # shift to the center of positions2
         answer.shift_by(self.center2)
 
         return answer
@@ -270,10 +274,6 @@ class Superposer(object):
         # print(trr)
 
         eigval, eigvec = trr.eig()
-        print("eigval>")
-        print(eigval)
-        print("eigvec>")
-        print(eigvec)
 
         eigval2 = Vector(3)
         eigval2[0] = eigval[2]
@@ -284,31 +284,49 @@ class Superposer(object):
             eigvec2.set(i, 0, eigvec.get(i, 2))
             eigvec2.set(i, 1, eigvec.get(i, 1))
             eigvec2.set(i, 2, eigvec.get(i, 0))
-        print("eigvec2>")
-        print(eigvec2)
 
         a = self._make_right_handed(eigvec)
-        print("make right handled>")
-        print(a)
 
         b = Matrix(3, 3)
+        norm_sq = [0.0, 0.0, 0.0]
         for i in range(3):
             for j in range(3):
                 for k in range(3):
                     v = r.get(j, k) * a.get(i, k)
                     b.add(i, j, v)
 
-            # normalize b[i]
-            w = 0.0
+            # squared norm of b[i] (= the i-th eigenvalue of R^T R)
             for j in range(3):
-                w += b.get(i, j) * b.get(i, j)
+                norm_sq[i] += b.get(i, j) * b.get(i, j)
 
-            t = math.sqrt(1.0 / w)
+        # For coplanar point sets (e.g. exactly three points) R has rank 2, so one row of b is
+        # numerically zero. Dividing by its norm gives NaN (or amplifies round-off into a random
+        # direction). Rebuild such a row as the cross product of the other two (the standard
+        # Kabsch treatment) so that the result stays a proper rotation.
+        max_w = max(norm_sq)
+        degenerate = [
+            i for i in range(3) if norm_sq[i] <= self._RANK_DEFICIENCY_TOLERANCE * max_w
+        ]
+        if len(degenerate) == 1:
+            i = degenerate[0]
+            j = (i + 1) % 3
+            k = (i + 2) % 3
+            vj = Vector(3)
+            vk = Vector(3)
+            for c in range(3):
+                vj[c] = b.get(j, c) / math.sqrt(norm_sq[j])
+                vk[c] = b.get(k, c) / math.sqrt(norm_sq[k])
+            cross = self._calc_vector_product(vj, vk)
+            for c in range(3):
+                b.set(i, c, cross[c])
+            norm_sq[i] = 1.0
+
+        # normalize b[i]
+        for i in range(3):
+            t = math.sqrt(1.0 / norm_sq[i])
             for j in range(3):
                 v = b.get(i, j)
                 b.set(i, j, v * t)
-        print("b>")
-        print(b)
 
         # b[2] = b[0] x b[1]
         # tmp_vct = self._calc_vector_product(b.get_row_vector(0), b.get_row_vector(1))

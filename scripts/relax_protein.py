@@ -70,7 +70,7 @@ def main():
     elif step == 3:
         r.step3()
     else:
-        raise
+        raise bridge.BrValueError(step, 'invalid step (expected 1, 2, or 3)')
 
     print('finish')
     exit
@@ -102,7 +102,7 @@ class Relax(object):
         # check models
         self._num_of_models = atomgroup.get_number_of_groups()
         if self._num_of_models > 1:
-            self._logger.warn(
+            self._logger.warning(
                 '# of models(={}) > 1'.format(self._num_of_models))
         (self._model_name, self._model) = list(atomgroup.groups())[0]
         self._logger.info("model: {}".format(self._model_name))
@@ -158,7 +158,7 @@ class Relax(object):
         self._save_pdb(md1_input_pdb_filepath)
 
         leapin_templ = """
-        source leaprc.ff03.r1
+        source leaprc.protein.ff03.r1
         source leaprc.gaff
         ${load_ambparam_str}
 
@@ -173,7 +173,7 @@ class Relax(object):
         quit
         """
         leapin_templ = leapin_templ.lstrip('\n')
-        leapin_templ = bridge.Utils.unindent_block(leapin_templ)
+        leapin_templ = bridge.StrUtils.unindent_block(leapin_templ)
 
         load_ambparam_str = self._get_load_ambparam_str()
         ssbond_str = self._get_SS_bond_cmd()
@@ -223,7 +223,8 @@ class Relax(object):
         solcap_closeness = max(distance + 10.0, 30.0)
 
         leapin_templ = """
-        source leaprc.ff03.r1
+        source leaprc.protein.ff03.r1
+        source leaprc.water.tip3p
         source leaprc.gaff
         ${load_ambparam_str}
 
@@ -251,7 +252,7 @@ class Relax(object):
         })
 
         leapin_templ = leapin_templ.lstrip('\n')
-        leapin_templ = bridge.Utils.unindent_block(leapin_templ)
+        leapin_templ = bridge.StrUtils.unindent_block(leapin_templ)
 
         # output
         self._logger.info('save leap.in file: {}'.format(
@@ -265,7 +266,7 @@ class Relax(object):
         self._save_pdb(md3_input_pdb_filepath)
 
         leapin_templ = """
-        source leaprc.ff03.r1
+        source leaprc.protein.ff03.r1
         source leaprc.gaff
         ${load_ambparam_str}
 
@@ -280,7 +281,7 @@ class Relax(object):
         quit
         """
         leapin_templ = leapin_templ.lstrip('\n')
-        leapin_templ = bridge.Utils.unindent_block(leapin_templ)
+        leapin_templ = bridge.StrUtils.unindent_block(leapin_templ)
 
         load_ambparam_str = self._get_load_ambparam_str()
         ssbond_str = self._get_SS_bond_cmd()
@@ -417,10 +418,10 @@ class Relax(object):
                     elif has_HD2:
                         res.name = 'HID'
                     else:
-                        self._logger.warn(
+                        self._logger.warning(
                             'cannot assign HIS: {}/{}'.format(chain_name, resid))
                         for atmkey, atm in res.atoms():
-                            self._logger.warn(
+                            self._logger.warning(
                                 'atom name: "{}"'.format(atm.name))
         self._logger.info('check HIS. done.')
 
@@ -515,7 +516,7 @@ class Relax(object):
                 res.set_atom('Cl- ', atom)
                 chain.set_group(num_of_residues + 1, res)
             else:
-                raise
+                raise bridge.BrValueError(atom.symbol, 'invalid ion symbol (expected Na or Cl)')
         num_of_chains = self._model.get_number_of_groups()
         self._model.set_group(chr(ord('A') + num_of_chains + 1), chain)
 
@@ -585,8 +586,8 @@ class Relax(object):
         &end
         """
         mdin_templ = mdin_templ.lstrip('\n')
-        mdin_templ = bridge.Utils.unindent_block(mdin_templ)
-        mdin_templ = bridge.Utils.add_spaces(mdin_templ, 2)
+        mdin_templ = bridge.StrUtils.unindent_block(mdin_templ)
+        mdin_templ = bridge.StrUtils.add_spaces(mdin_templ, 2)
 
         f = open('md1.in', 'w')
         f.write(mdin_templ)
@@ -606,8 +607,8 @@ class Relax(object):
         &end
         """
         mdin_templ = mdin_templ.lstrip('\n')
-        mdin_templ = bridge.Utils.unindent_block(mdin_templ)
-        mdin_templ = bridge.Utils.add_spaces(mdin_templ, 2)
+        mdin_templ = bridge.StrUtils.unindent_block(mdin_templ)
+        mdin_templ = bridge.StrUtils.add_spaces(mdin_templ, 2)
 
         (start, end) = self._get_wat_residues()
         belly_mask = ':{start}-{end}'.format(start=start,
@@ -637,8 +638,8 @@ class Relax(object):
         &end
         """
         mdin_templ = mdin_templ.lstrip('\n')
-        mdin_templ = bridge.Utils.unindent_block(mdin_templ)
-        mdin_templ = bridge.Utils.add_spaces(mdin_templ, 2)
+        mdin_templ = bridge.StrUtils.unindent_block(mdin_templ)
+        mdin_templ = bridge.StrUtils.add_spaces(mdin_templ, 2)
 
         (start, end) = self._get_ion_residues()
         belly_mask = ':{start}-{end}'.format(start=start,
@@ -678,7 +679,6 @@ class Relax(object):
         # load PDB file
         pdb_obj = bridge.Pdb()
         # pdb_obj.debug = debug
-        pdb_filepath = 'md3_before.pdb'
         pdb_obj.load(pdb_filepath)
         models = pdb_obj.get_atomgroup()
 
@@ -690,17 +690,18 @@ class Relax(object):
         for model_name, model in Na_s.groups():
             for chain_name, chain in model.groups():
                 for resid, res in chain.groups():
-                    i = int(resid)
+                    i = int(bridge.split_residue_key(resid)[0])
                     start = min(start, i)
                     end = max(end, i)
 
         select_Cl = bridge.Select_Name('Cl-')
-        Cl_s = models.select(select_Na)
+        Cl_s = models.select(select_Cl)
         for model_name, model in Cl_s.groups():
             for chain_name, chain in model.groups():
                 for resid, res in chain.groups():
-                    start = min(start, resid)
-                    end = max(end, resid)
+                    i = int(bridge.split_residue_key(resid)[0])
+                    start = min(start, i)
+                    end = max(end, i)
 
         return (start, end)
 
@@ -754,9 +755,9 @@ class Relax(object):
         stdout, stderr = proc.communicate()
         retcode = proc.returncode
 
-        if retcode == 1:
-            raise ScriptRunningError('This script could not run $ %s\n%s' %
-                                     (str(cmd), str(stderr)))
+        if retcode != 0:
+            raise bridge.BrError('This script could not run $ %s (exit code %s)\n%s' %
+                                 (str(cmd), retcode, str(stderr)))
         else:
             return True
 
@@ -765,7 +766,7 @@ class Relax(object):
         leapで処理できる残基名(?)をregistered_groupに取得
         """
         leapin_templ = """
-        source leaprc.ff03.r1
+        source leaprc.protein.ff03.r1
         source leaprc.gaff
         quit
         """
@@ -778,7 +779,7 @@ class Relax(object):
         self._do_leap(self._leapin_premd_filepath)
 
         self._registered_group = set()
-        re_grp_block = re.compile('^Loading:\s+(\S+)')
+        re_grp_block = re.compile(r'^Loading:\s+(\S+)')
         f_leaplog = open('leap.log', 'r')
         for line in f_leaplog:
             line = line.strip()

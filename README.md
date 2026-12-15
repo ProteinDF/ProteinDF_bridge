@@ -1,73 +1,81 @@
-# ProteinDF_bridge -- bridge scripts the ProteinDF package and other data/package
+# ProteinDF_bridge -- bridge scripts between ProteinDF and molecular data formats
 
-## What you need to use ProteinDF_bridge
+ProteinDF_bridge is a Python library for reading, manipulating, and converting various molecular structure formats (PDB, mmCIF, MOL2, GRO, Amber PRMTOP, etc.) for use with ProteinDF.
 
-* Python 2.x or later (recommended: above 3.6)
-* Python modules
-  * setuptools
-  * numpy
-  * argparse
-  * PyYaml
-  * msgpack-python, u-msgpack-python or msgpack-pure
-  * configparser
-  * ordereddict (for Python 2.6)
+## Requirements
 
-## How to install ProteinDF_bridge
+- Python 3.9 or later
+- Rust toolchain (`cargo`, `rustc`, latest stable) when installing from source
+- Python packages:
+  - `numpy`
+  - `pyyaml`
+  - `msgpack`
 
-### get source files
+## Installation
 
-Clone a copy of the main ProteinDF_bridge git repo by running:
+### Pre-built Wheels (Recommended)
 
-```bash
-git clone git://github.com/ProteinDF/ProteinDF_bridge.git
-```
+Pre-built wheels are available on GitHub Releases for Linux (x86_64, aarch64 with manylinux2014) and macOS (Apple Silicon). No Rust toolchain is required when installing from a wheel.
 
-
-### install ProteinDF_bridge module using the standard `venv` module (recommended)
-
-- required above Python 3.3
-
-#### confirm install directory
-
-Here, we will assume that the virtual environment of Python will be installed in the directory specified by the environment variable `PDF_HOME`.
-Set the environment variables according to the shell you are using.
-
-The following shows how to set them in bash:
-
-```
-$ export PDF_HOME=${HOME}/local/ProteinDF
-```
-
-#### prepare standard virtual environment of Python
-
-The following shows how to set them in bash:
-
-```
-$ python -m venv ${PDF_HOME}
-$ source ${PDF_HOME}/bin/activate
-```
-
-#### install module
-
-Enter the source directory and run build script:
+To let `pip` automatically select the matching wheel for your platform:
 
 ```bash
-$ cd ProteinDF_bridge
-$ pip install --use-feature=in-tree-build .
+pip install proteindf_bridge --find-links https://github.com/ProteinDF/ProteinDF_bridge/releases/expanded_assets/<tag>
 ```
 
-# Documents
+> **Note**: `expanded_assets/<tag>` is an undocumented (non-public) GitHub web endpoint that returns the HTML fragment listing release assets. Unlike the standard `releases/tag/<tag>` page (where assets are loaded asynchronously via JavaScript and cannot be scraped by `pip`), `expanded_assets` allows `pip` to discover and select matching wheels. Because this endpoint is not an officially documented GitHub API, specifying the direct wheel URL below is also supported and recommended if you prefer a fully documented approach.
 
-sorry, in preparation.
+Alternatively, you can specify the direct URL to the appropriate wheel file:
 
+```bash
+pip install https://github.com/ProteinDF/ProteinDF_bridge/releases/download/<tag>/proteindf_bridge-<version>-<platform_tag>.whl
+```
 
-# License
+### From Source
 
-ProteinDF_bridge is licensed under the GNU GPL v3.
-The source code can be found on the Github.
+Installing from source compiles the bundled Rust extension (`proteindf_bridge.rs`) and requires a working Rust toolchain (`rustc` and `cargo`, latest stable).
 
+```bash
+git clone https://github.com/ProteinDF/ProteinDF_bridge.git
+cd ProteinDF_bridge
+pip install .
+```
 
-# Bugs
+For development (editable install):
 
-If you find any bugs, please let me know.
-And if you have a suggestion for improvement, please let me know.
+```bash
+pip install -e .
+```
+
+## Quick Start
+
+```python
+from proteindf_bridge import BioPdb, AtomGroup
+import proteindf_bridge.rs as rs
+
+# Load structure from PDB
+pdb = BioPdb()
+pdb.load("protein.pdb")
+
+# Get AtomGroup representation
+ag = pdb.get_atomgroup()
+print(f"Total atoms: {ag.get_number_of_all_atoms()}")
+```
+
+## Running Tests
+
+```bash
+# Python test suite
+python -m unittest discover -s tests
+
+# Rust crate test suite
+cargo test --manifest-path rust/Cargo.toml
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branching model (GitFlow) and release process.
+
+## License
+
+ProteinDF_bridge is licensed under the GNU General Public License v3.0 (GPLv3).

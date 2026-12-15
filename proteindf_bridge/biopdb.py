@@ -19,9 +19,15 @@
 # You should have received a copy of the GNU General Public License
 # along with ProteinDF.  If not, see <http://www.gnu.org/licenses/>.
 
+from __future__ import annotations
+
+from typing import Optional
+
 from .atomgroup import AtomGroup
 from .atom import Atom
 from .position import Position
+from .functions import split_residue_key
+from .error import BrInputError
 import sys
 import os
 import optparse
@@ -30,6 +36,18 @@ import copy
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+def _is_likely_mmcif(file_path: str) -> bool:
+    try:
+        with open(file_path, "r", errors="replace") as fin:
+            for line in fin:
+                trimmed = line.strip()
+                if trimmed.startswith("data_") or "_atom_site." in line:
+                    return True
+    except Exception:
+        pass
+    return False
 
 
 class Pdb(object):
@@ -84,7 +102,7 @@ class Pdb(object):
         self._modpdb_amber_resatom_table = {}
         self._modpdb_formal_resatom_table = {}
         if self.AmberToolsVer < 22:
-            # leapではNH2はHとみなされず、NH2を重ねて付加してしまう
+            # leap does not treat NH2 as H, so it ends up adding a duplicate NH2
             self._modpdb_amber_resatom_table["NME"] = {
                 "HN2": "H",
                 "H1": "HH31",
@@ -92,7 +110,7 @@ class Pdb(object):
                 "H3": "HH33",
             }
 
-            # reduceではNH2が無いとNH2を付加してしまう
+            # reduce adds NH2 if it is missing
             self._modpdb_formal_resatom_table["NME"] = {
                 "H": "HN2",
                 "HH31": "H1",
@@ -101,13 +119,13 @@ class Pdb(object):
             }
 
         else:
-            # leapではNH2はHとみなされず、NH2を重ねて付加してしまう
+            # leap does not treat NH2 as H, so it ends up adding a duplicate NH2
             self._modpdb_amber_resatom_table["NME"] = {
                 "HN2": "H",
                 "CH3": "C",
             }
 
-            # reduceではNH2が無いとNH2を付加してしまう
+            # reduce adds NH2 if it is missing
             self._modpdb_formal_resatom_table["NME"] = {
                 "H": "HN2",
                 "C": "CH3",
@@ -123,74 +141,26 @@ class Pdb(object):
 
     debug = property(__get_debug, __set_debug)
 
-    # def get_number_of_items(self):
-    #    return len(self._data)
-
-    # def get_name(self, index):
-    #    answer = None
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        answer = self._data[index].get('name', None)
-    #    return answer
-
-    # def set_name(self, index, name):
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        self._data[index]['name'] = name
-
-    # def get_element(self, index):
-    #    answer = None
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        answer = self._data[index].get('element', None)
-    #    return answer
-
-    # def set_element(self, index, element):
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        self._data[index]['element'] = element
-
-    # def get_posision(self, index):
-    #    answer = None
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        answer = self._data[index].get('coord', None)
-    #    return answer
-
-    # def set_position(self, index, position):
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        self._data[index]['coord'] = position
-
-    # def get_charge(self, index):
-    #    answer = 0
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        answer = self._data[index].get('charge', 0)
-    #    return answer
-
-    # def set_charge(self, index, charge):
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        self._data[index]['charge'] = charge
-
-    # def get_occupancy(self, index):
-    #    answer = None
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        answer = self._data[index].get('occupancy', None)
-    #    return answer
-
-    # def get_temp_factor(self, index):
-    #    answer = None
-    #    if ((0 <= index) and (index < self.get_number_of_items())):
-    #        answer = self._data[index].get('temp_factor', None)
-    #    return answer
-
-    # def set_temp_factor(self, serial, temp_factor):
-    #    serial = int(serial)
-    #    self._data[serial]['temp_factor'] = temp_factor
-
     def renumber(self):
         for model_serial, model in self._data.items():
             for index in range(len(model)):
                 model[index]["serial"] = index + 1
 
     def load(self, file_path):
+        try:
+            self._load_impl(file_path)
+        except ValueError as e:
+            if _is_likely_mmcif(file_path):
+                raise BrInputError(
+                    "Pdb.load",
+                    f"mmCIF のようです。SimpleMmcif を使ってください: {e}",
+                ) from e
+            raise
+
+    def _load_impl(self, file_path):
         if os.path.isfile(file_path) != True:
             logger.critical("file not found: {}".format(file_path))
-            raise
+            raise FileNotFoundError("file not found: {}".format(file_path))
 
         model_serial = 1
         chain_serial = 0
@@ -206,7 +176,7 @@ class Pdb(object):
                 # if (len(line) != 80):
                 #    continue
                 if self.debug == True:
-                    print(line)
+                    logger.debug(line)
 
                 record_name = line[0:6]
                 if record_name == "SSBOND":
@@ -218,7 +188,10 @@ class Pdb(object):
                     seqNum2 = int(line[31:35])
                     icode2 = str(line[35])
 
-                    ssbond = ({"chain_id": chainID1, "seq_num": seqNum1}, {"chain_id": chainID2, "seq_num": seqNum2})
+                    ssbond = (
+                        {"chain_id": chainID1, "seq_num": seqNum1, "i_code": icode1},
+                        {"chain_id": chainID2, "seq_num": seqNum2, "i_code": icode2},
+                    )
                     self._ssbonds.append(ssbond)
 
                 elif (record_name == "ATOM  ") or (record_name == "HETATM"):
@@ -271,14 +244,14 @@ class Pdb(object):
                         item["temp_factor"] = 0.0
 
                     if len(element) != 0:
-                        # TODO: 原子変換テーブル作成
+                        # TODO: create an atom conversion table
                         element = element.strip()
                         if element == "D":
                             element = "H"
                         item["element"] = element
                     else:
                         # see https://www.cgl.ucsf.edu/chimera/docs/UsersGuide/tutorials/pdbintro.html
-                        # TODO: テーブルを持って変換するように変更
+                        # TODO: change to use a lookup table for the conversion
                         name4 = name4.upper()
                         name2 = name4[0:2]
                         name2s = name2.strip()
@@ -342,7 +315,7 @@ class Pdb(object):
                     self._data[model_serial].append(item)
                     continue
 
-    def get_atomgroup(self, select_model=None, select_altloc="A"):
+    def get_atomgroup(self, select_model: Optional[int] = None, select_altloc: str = "A") -> AtomGroup:
         """
         return AtomGroup object
         """
@@ -383,7 +356,7 @@ class Pdb(object):
                             chain.name = chain_id
                             model.set_group(chain_id, chain)
 
-                        res_key = "%d" % (res_seq)
+                        res_key = "%d%s" % (res_seq, i_code.strip())
                         if model[chain_id].has_group(res_key) == False:
                             residue = AtomGroup()
                             residue.name = res_name
@@ -409,26 +382,37 @@ class Pdb(object):
                 for ssbond in self._ssbonds:
                     chain_id1 = ssbond[0]["chain_id"]
                     seq_num1 = ssbond[0]["seq_num"]
+                    icode1 = ssbond[0].get("i_code", " ").strip()
+                    res_key1 = "%d%s" % (seq_num1, icode1)
+
                     chain_id2 = ssbond[1]["chain_id"]
                     seq_num2 = ssbond[1]["seq_num"]
+                    icode2 = ssbond[1].get("i_code", " ").strip()
+                    res_key2 = "%d%s" % (seq_num2, icode2)
 
-                    path1 = "/{chain_id}/{res_key}/SG".format(chain_id=chain_id1, res_key=seq_num1)
-                    path2 = "/{chain_id}/{res_key}/SG".format(chain_id=chain_id2, res_key=seq_num2)
-                    SG1 = model[chain_id1][seq_num1]["SG"]
-                    SG2 = model[chain_id2][seq_num2]["SG"]
-                    model.add_bond(SG1, SG2, 1)
+                    if (
+                        model.has_group(chain_id1)
+                        and model[chain_id1].has_group(res_key1)
+                        and model[chain_id1][res_key1].has_atomname("SG")
+                        and model.has_group(chain_id2)
+                        and model[chain_id2].has_group(res_key2)
+                        and model[chain_id2][res_key2].has_atomname("SG")
+                    ):
+                        SG1 = model[chain_id1][res_key1]["SG"]
+                        SG2 = model[chain_id2][res_key2]["SG"]
+                        model.add_bond(SG1, SG2, 1)
 
                 root.set_group(model_name, model)
 
         return root
 
-    def set_by_atomgroup(self, atomgroup, is_charge2tempfactor=False):
-        assert isinstance(atomgroup, AtomGroup)
+    def set_by_atomgroup(self, atomgroup: AtomGroup, is_charge2tempfactor: bool = False) -> None:
+        if not isinstance(atomgroup, AtomGroup):
+            raise TypeError("Expected AtomGroup, got {}".format(type(atomgroup).__name__))
         atomgroup = self.get_modpdb_atomgroup(atomgroup)
 
-        re_model_serial = re.compile("^model_(\d+)")
-        re_res_seq = re.compile("^(\d+)")
-        re_atom_serial = re.compile("^(\d+)")
+        re_model_serial = re.compile(r"^model_(\d+)")
+        re_atom_serial = re.compile(r"^(\d+)")
         self._data = {}
         item = {}
         model_serial = 1
@@ -446,10 +430,12 @@ class Pdb(object):
                     item["chain_id"] = " "
 
                 for res_key, residue in chain.groups():
-                    res_seq = 0
-                    res_seq_match_obj = re_res_seq.match(res_key)
-                    if res_seq_match_obj != None:
-                        res_seq = int(res_seq_match_obj.group(1))
+                    try:
+                        res_seq, i_code_part = split_residue_key(res_key)
+                        i_code = i_code_part if i_code_part != "" else " "
+                    except ValueError:
+                        res_seq = 0
+                        i_code = " "
                     item["res_seq"] = res_seq
 
                     # resname
@@ -458,16 +444,11 @@ class Pdb(object):
                     has_OXT = False
                     for key, atom in residue.atoms():
                         item["record_name"] = "ATOM  "
-
-                        # serial number
-                        # serial_match_obj = re_atom_serial.match(key)
-                        # if (serial_match_obj != None):
-                        #    serial = int(match_obj.group(1))
                         item["serial"] = serial
                         serial += 1
 
                         item["alt_loc"] = " "
-                        item["i_code"] = " "
+                        item["i_code"] = i_code
 
                         # name
                         name = atom.name
@@ -519,9 +500,9 @@ class Pdb(object):
                     # see. https://www.cgl.ucsf.edu/chimera/docs/UsersGuide/tutorials/pdbintro.html
                     if len(name) < 4:
                         if len(element) == 1:
-                            name = " {:<3s}".format(name)
+                            name = f" {name:<3s}"
                         else:
-                            name = "{:<4s}".format(name)
+                            name = f"{name:<4s}"
 
                     alt_loc = item["alt_loc"]
                     res_name = item["res_name"]
@@ -534,59 +515,15 @@ class Pdb(object):
                     element = item.setdefault("element", "  ")
                     charge = int(item.setdefault("charge", 0))
                     if charge == 0:
-                        charge = "  "
+                        charge_str = "  "
                     else:
-                        charge = "{:+1d}".format(charge)
+                        charge_str = f"{charge:+1d}"
 
-                    # line = "ATOM  %5d %4s%c%3s %c%4d%c   %8.3f%8.3f%8.3f%6.2f%6.2f          %2s%2s\n" % (
-                    #     serial,
-                    #     name,
-                    #     alt_loc,
-                    #     res_name,
-                    #     chain_id,
-                    #     res_seq,
-                    #     i_code,
-                    #     coord[0],
-                    #     coord[1],
-                    #     coord[2],
-                    #     occupancy,
-                    #     temp_factor,
-                    #     element.upper(),
-                    #     charge,
-                    # )
-                    field = {
-                        "serial": serial,
-                        "name": name,
-                        "alt_loc": alt_loc,
-                        "res_name": res_name,
-                        "chain_id": chain_id,
-                        "res_seq": res_seq,
-                        "i_code": i_code,
-                        "x": coord[0],
-                        "y": coord[1],
-                        "z": coord[2],
-                        "occupancy": occupancy,
-                        "temp_factor": temp_factor,
-                        "element": element.upper(),
-                        "charge": charge,
-                    }
-                    line = "ATOM  {serial:>5d} {name:>4s}{alt_loc:1s}{res_name:>3s} {chain_id:1s}{res_seq:>4d}{i_code:1s}   {x:>8.3f}{y:>8.3f}{z:>8.3f}{occupancy:6.2f}{temp_factor:6.2f}          {element:>2s}{charge:2s}\n".format(
-                        **field
-                    )
-                    output += line
+                    element_str = element.upper()
+                    x, y, z = coord[0], coord[1], coord[2]
+                    output += f"ATOM  {serial:>5d} {name:>4s}{alt_loc:1s}{res_name:>3s} {chain_id:1s}{res_seq:>4d}{i_code:1s}   {x:>8.3f}{y:>8.3f}{z:>8.3f}{occupancy:6.2f}{temp_factor:6.2f}          {element_str:>2s}{charge_str:2s}\n"
                 elif record_name == "TER   ":
-                    # line = "TER   %5d      %3s %c%4d%c\n" % (serial, res_name, chain_id, res_seq, i_code)
-                    field = {
-                        "serial": serial,
-                        "res_name": res_name,
-                        "chain_id": chain_id,
-                        "res_seq": res_seq,
-                        "i_code": i_code,
-                    }
-                    line = "TER   {serial:>5d}      {res_name:3s} {chain_id:1s}{res_seq:>4d}{i_code:1s}\n".format(
-                        **field
-                    )
-                    output += line
+                    output += f"TER   {serial:>5d}      {res_name:3s} {chain_id:1s}{res_seq:>4d}{i_code:1s}\n"
         return output
 
     def get_modpdb_atomgroup(self, ag_protein):
@@ -599,7 +536,8 @@ class Pdb(object):
         Returns:
             AtomGroup: renamed object
         """
-        assert isinstance(ag_protein, AtomGroup)
+        if not isinstance(ag_protein, AtomGroup):
+            raise TypeError("Expected AtomGroup, got {}".format(type(ag_protein).__name__))
         mode = self._mode
 
         retval = AtomGroup(ag_protein)
@@ -621,32 +559,11 @@ class Pdb(object):
             for item in self._modpdb_amber_atm_tbl:
                 if (item["name"] == atomname) and (item["symbol"] == symbol):
                     new_name = item["rename"]
-
-            # if atomname in self._modpdb_amber_atm_tbl:
-            #     new_name = self._modpdb_amber_atm_tbl[atomname]
-            # if len(new_name) != 4:
-            #     if (len(new_name) < 4) and (atomname[0] == symbol[0]):
-            #         new_name = " {}".format(new_name)
-
-            # 原子名対策
-            # new_name_lstrip = new_name.lstrip()
-            # if len(new_name_lstrip) >= 2:
-            #     new_name_2 = new_name_lstrip[0:2]
-            #     if new_name_2.upper() == symbol.upper():
-            #         new_name = " " * (len(new_name) - len(new_name_lstrip)) + symbol + new_name_lstrip[2:]
         else:
             # "FORMAL"
             for item in self._modpdb_formal_atm_tbl:
                 if (item["name"] == atomname) and (item["symbol"] == symbol):
                     new_name = item["rename"]
-
-            # if atomname in self._modpdb_formal_atm_tbl:
-            #     new_name = self._modpdb_formal_atm_tbl[atomname]
-            # if len(new_name) != 4:
-            #     if (0 < len(new_name)) and (len(new_name) < 4) and (atomname[0] == symbol[0]):
-            #         new_name = " {}".format(new_name)
-            #     else:
-            #         new_name = symbol
 
         atom.name = new_name
         return atom
@@ -676,7 +593,7 @@ class Pdb(object):
             if resname in self._modpdb_amber_resatom_table:
                 if atom_name in self._modpdb_amber_resatom_table[resname]:
                     atom.name = self._modpdb_amber_resatom_table[resname][atom_name]
-                    print(":{}@{} -> :{}@{}".format(resname, atom_name, resname, atom.name))
+                    logger.debug(":{}@{} -> :{}@{}".format(resname, atom_name, resname, atom.name))
         else:
             if resname in self._modpdb_formal_resatom_table:
                 if atom_name in self._modpdb_formal_resatom_table[resname]:
@@ -686,7 +603,8 @@ class Pdb(object):
 
     def _rename_to_amber_dialect(self, res):
         """translate HIS to HID, HIE or HIP"""
-        assert isinstance(res, AtomGroup)
+        if not isinstance(res, AtomGroup):
+            raise TypeError("Expected AtomGroup, got {}".format(type(res).__name__))
         if res.name == "HIS":
             # check kinds of "HIS"
             has_delta_H = False

@@ -21,6 +21,8 @@
 
 from __future__ import absolute_import
 
+from ._version import __version__
+
 from .common import *
 from .functions import *
 
@@ -35,7 +37,7 @@ from .position import Position
 from .periodictable import PeriodicTable
 from .atom import Atom
 from .atomgroup import AtomGroup
-#from bond import Bond
+from .bond import Bond
 
 from .path import Path
 from .aminoacid import AminoAcid

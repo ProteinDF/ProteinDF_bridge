@@ -26,21 +26,6 @@ import pickle
 import logging
 logger = logging.getLogger(__name__)
 
-try:
-    unicode = unicode
-except NameError:
-    # 'unicode' is undefined, must be Python 3
-    str = str
-    unicode = str
-    bytes = bytes
-    basestring = (str, bytes)
-else:
-    # 'unicode' exists, must be Python 2
-    str = str
-    unicode = unicode
-    bytes = str
-    basestring = basestring
-
 
 class StrUtils(object):
     @classmethod
@@ -63,7 +48,7 @@ class StrUtils(object):
     @classmethod
     def add_spaces(cls, s, num_add):
         """
-        行頭にnum_add分のスペースを追加する
+        Prepend num_add spaces to the start of each line.
         """
         spc = ' ' * num_add
         return spc + spc.join(s.splitlines(True))
@@ -71,7 +56,7 @@ class StrUtils(object):
     @classmethod
     def num_spaces(cls, s):
         """
-        行頭のスペース数を返す
+        Return the number of leading spaces on each line.
         """
         return [len(line) - len(line.lstrip()) for line in s.splitlines()]
 
@@ -90,7 +75,7 @@ class StrUtils(object):
     @classmethod
     def get_common_str(cls, str1, str2):
         """
-        (先頭から)共通文字列を返す
+        Return the common string (from the beginning).
 
         >>> a = 'abcdef'
         >>> b = 'abcdefg'
@@ -113,13 +98,18 @@ class StrUtils(object):
     @classmethod
     def to_unicode_dict(cls, d):
         """
-        byteを保存してある辞書に対して、
-        str(utf-8)をキーとする辞書に変換する。
+        Convert a dict whose keys may include bytes into a dict
+        where bytes keys are decoded as utf-8 str, and other keys
+        (int, float, tuple, etc.) are preserved as-is.
+        Values are converted recursively.
         """
         assert isinstance(d, dict)
         answer = {}
         for k, v in d.items():
-            new_key = cls.to_unicode(k)
+            if isinstance(k, bytes):
+                new_key = k.decode('utf-8')
+            else:
+                new_key = k
             if isinstance(v, list):
                 v = cls.to_unicode_list(v)
             elif isinstance(v, dict):
@@ -152,52 +142,20 @@ class StrUtils(object):
     @classmethod
     def to_unicode(cls, unicode_or_str):
         """
-        byteをstr(utf-8)に変換する
+        Convert bytes to str (utf-8).
         """
-        # try:
-        #    if sys.version_info[0] >= 3:
-        #        # Python3
-        #        assert isinstance(unicode_or_str, (str, bytes))
-        #    else:
-        #        # Python2
-        #        assert isinstance(unicode_or_str, (unicode, str, bytes))
-        # except:
-        #    print(type(unicode_or_str))
-        #    print(unicode_or_str)
-        #    raise
-
-        value = unicode_or_str
-        if sys.version_info[0] >= 3:
-            # Python3
-            if isinstance(unicode_or_str, bytes):
-                value = unicode_or_str.decode('utf-8')
-        else:
-            # Python2
-            if isinstance(unicode_or_str, str):
-                try:
-                    value = unicode_or_str.decode('utf-8')
-                except:
-                    print(type(unicode_or_str))
-                    print(unicode_or_str)
-                    raise
-
-        return value
+        if isinstance(unicode_or_str, bytes):
+            return unicode_or_str.decode('utf-8')
+        return str(unicode_or_str)
 
     @classmethod
     def to_bytes(cls, unicode_or_str):
-        assert isinstance(unicode_or_str, (str, bytes))
-
-        value = unicode_or_str
-        if sys.version_info[0] >= 3:
-            # Python3
-            if isinstance(unicode_or_str, str):
-                value = unicode_or_str.encode('utf-8')
-        else:
-            # Python2
-            if isinstance(unicode_or_str, unicode):
-                value = unicode_or_str.encode('utf-8')
-
-        return value
+        """
+        Convert str to bytes (utf-8).
+        """
+        if isinstance(unicode_or_str, str):
+            return unicode_or_str.encode('utf-8')
+        return unicode_or_str
 
     @classmethod
     def str_to_bool(cls, input_str):
@@ -209,10 +167,10 @@ class StrUtils(object):
             tmp = int(input_str)
             if tmp != 0:
                 answer = True
-        except:
+        except (ValueError, TypeError):
             if len(input_str) > 0:
                 tmp = input_str.upper()
-                if (tmp[0] == 'Y' or tmp[0] == 'T'):
+                if tmp[0] in ('Y', 'T'):
                     answer = True
         return answer
 
@@ -220,13 +178,12 @@ class StrUtils(object):
     def check_pickled(cls, data, level=0):
         if isinstance(data, dict):
             for k, v in data.items():
-                cls.check_pickled(v)
+                cls.check_pickled(v, level + 1)
         else:
-            # print('>' * level, data)
             try:
                 pickle.dumps(data)
-            except:
-                print(type(data), data)
+            except Exception as e:
+                logger.error("Failed to pickle data of type %s: %s", type(data), e)
                 raise
 
 

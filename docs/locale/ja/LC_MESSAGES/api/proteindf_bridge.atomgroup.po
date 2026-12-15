@@ -1,0 +1,1199 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2014, The ProteinDF development team
+# This file is distributed under the same license as the ProteinDF_bridge
+# package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ProteinDF_bridge 2024.3.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-25 12:49+0900\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ja\n"
+"Language-Team: ja <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: ../../api/proteindf_bridge.atomgroup.rst:2 577a62c0c102441a89eb4cdba3429927
+msgid "proteindf\\_bridge.atomgroup module"
+msgstr "proteindf\\_bridge.atomgroup モジュール"
+
+#: ../../docstring 650cb1e8195d424fbbf95fc407aeb6d8 of
+#: proteindf_bridge.rs.AtomGroup:1
+msgid "A hierarchical tree representation of molecular structures."
+msgstr "分子構造の階層木表現。"
+
+#: ../../docstring d3d6ed2ad1154489a67fcd390fd45fbe of
+#: proteindf_bridge.rs.AtomGroup:3
+msgid ""
+"An `AtomGroup` represents a node in a molecular hierarchy containing "
+"child groups (`AtomGroup`) and atoms (`Atom`). Child groups typically "
+"represent structural units such as models, chains, or residues, while "
+"atoms represent the individual atomic sites."
+msgstr ""
+"`AtomGroup` は子グループ (`AtomGroup`) および原子 (`Atom`) "
+"を含む分子階層内のノードを表す。子グループは通常モデル、チェイン、残基などの構造単位を表し、原子は個々の原子サイトを表す。"
+
+#: ../../docstring 7d512053ddb14fc0987c3c6b6d8f9e88 of
+#: proteindf_bridge.rs.AtomGroup:7
+msgid ""
+"Objects retrieved from the tree (via indexing, :meth:`get_group`, or "
+":meth:`get_atom`) are direct references to the nodes within the tree; "
+"modifying them mutates the tree in-place. Conversely, inserting objects "
+"via :meth:`set_group` or :meth:`set_atom` deep-copies the provided "
+"objects into the tree."
+msgstr ""
+"木から取得されたオブジェクト(インデックス指定、:meth:`get_group`、または :meth:`get_atom` "
+"経由)は木内のノードへの直接の参照であり、それらを変更すると木がインプレースで変更される。逆に、:meth:`set_group` または "
+":meth:`set_atom` 経由でオブジェクトを挿入すると、提供されたオブジェクトは木内にディープコピーされる。"
+
+#: ../../docstring b5bb3c35608748e39e649455b6a46380 of
+#: proteindf_bridge.rs.AtomGroup:12
+msgid ""
+"The constructor accepts: - A group name string (e.g. "
+"``AtomGroup(\"model_1\")`` or ``AtomGroup(name=\"model_1\")``). - Another"
+" `AtomGroup` to clone (e.g. ``AtomGroup(other_group)``). - A dictionary "
+"representing raw tree data (e.g. ``AtomGroup(raw_dict)``). - No arguments"
+" (creates an empty group with default settings)."
+msgstr ""
+"コンストラクタは以下を受け付ける: - グループ名文字列 (例: ``AtomGroup(\"model_1\")`` または "
+"``AtomGroup(name=\"model_1\")``)。 - 複製元の別の `AtomGroup` (例: "
+"``AtomGroup(other_group)``)。 - 生の木データを表す辞書 (例: ``AtomGroup(raw_dict)``)。 "
+"- 引数なし (デフォルト設定で空のグループを作成)。"
+
+#: ../../docstring 6a5c6651c0b141319ead8d0f1368f152 of
+#: proteindf_bridge.atomgroup.AtomGroup.add_bond:1
+msgid "Registers a chemical bond between two atoms in the group hierarchy."
+msgstr "グループ階層内の2つの原子間の化学結合を登録する。"
+
+#: ../../docstring 7b0559bdd678408093edcb105292b7e0 of
+#: proteindf_bridge.atomgroup.AtomGroup.add_bond:3
+msgid "The bond is stored at the lowest common ancestor group of the two atoms."
+msgstr "結合は2つの原子の最小共通祖先グループに保存される。"
+
+#: ../../api/proteindf_bridge.atomgroup.rst 013bcd015da34f48b14c90c35496a665
+#: 06185eb24de4440f95e008a8222d028d 0c9f280f96d6436897438f34926a59bc
+#: 1bd31c03f3d14f66a3e418ea5b88f44b 2fe43a12817e481f825cde552550f978
+#: 36a55b9d450b40fd8f68fcd2b8e190b0 47fa98d87b704d75adc14749a48bcb52
+#: 4a89349a40bb49ee9445687a29603a89 4d13e02e3810436cad8b6fbe79d10210
+#: 52ffc836784b442cbb82395280d93027 5c51b2bd60de4043bbe845e1ffa03d88
+#: 5d1c7ec4e42847bfa3dfeb427c927e76 6eae1584e9f546da98f8d61e5ccace1d
+#: 723363a12bbe4a49b73805132b877b84 7785635944634eda903f5d55c4eecd28
+#: 7c4ea7d61b9c4e21a278b062cbd6657b 8bd8887dd4c142ac98f32ef81cddd9f0
+#: 98c096720ed94dc2a751b3d3daa0cfa0 a8c3cf667a344ee980fc85f5633f987b
+#: b5b15cf43662438dac666040843ac282 bf16e246f52344d8bfda3d7abacf1c50
+#: c7d5cd1ab6664594a534e7f5a6b254cd c81021547e344d9b9a951c93e594d300
+#: c9f965cd883949beace5181cd5b3d5fa db733dd13328422093e788e4189b362f
+#: df35972532234cecacf4ee0fa2e3187f eb340c65c980494eb37bfac672f60530
+#: f2e2419a12b648e38626cb43e1983718 f3740f4011254524b8c500519cef6bad
+#: fcb308fff0684124940b5cbeae9d20b1 fcfee8b21e53466fba1b916b112376e8
+#: fdefacacf3094f0ea6831092c36db3c5
+msgid "Parameters"
+msgstr "パラメータ"
+
+#: ../../docstring fc509446655545aea719af61c39d02c5 of
+#: proteindf_bridge.atomgroup.AtomGroup.add_bond:5
+msgid "The first atom."
+msgstr "1番目の原子。"
+
+#: ../../docstring c9050c9953d74c55a720e7d1a89fa0f0 of
+#: proteindf_bridge.atomgroup.AtomGroup.add_bond:7
+msgid "The second atom."
+msgstr "2番目の原子。"
+
+#: ../../docstring 079540bf744c451bbcb9603c463cd1ef of
+#: proteindf_bridge.atomgroup.AtomGroup.add_bond:9
+msgid "The bond order (1 for single, 2 for double, etc.). Defaults to 1."
+msgstr "結合次数 (単結合なら1、二重結合なら2など)。デフォルトは1。"
+
+#: ../../docstring 9b8db84d47ab47d4b4294cb1c904206a of
+#: proteindf_bridge.atomgroup.AtomGroup.add_missing_hydrogens:1
+msgid "Adds missing hydrogen atoms based on CCD residue templates."
+msgstr "CCD残基テンプレートに基づいて欠損水素原子を追加する。"
+
+#: ../../docstring 053c614f1a8f40329ba0dac7aac5d538
+#: 9a6274e897a04a5e88ebd48926e2ff96 ff3bd3a1e8964b29a7cb949384ffcc48 of
+#: proteindf_bridge.atomgroup.AtomGroup.add_missing_hydrogens:3
+#: proteindf_bridge.atomgroup.AtomGroup.check_missing_atoms:3
+#: proteindf_bridge.atomgroup.AtomGroup.complete_missing_atoms:3
+msgid ""
+"The CCD template database to use. If None, the global default database is"
+" used. Defaults to None."
+msgstr "使用するCCDテンプレートデータベース。None の場合、グローバルデフォルトのデータベースが使用される。デフォルトは None。"
+
+#: ../../api/proteindf_bridge.atomgroup.rst 0204c1f2f63d43159ae930fc8d616e3d
+#: 03d102212c684690b7d079bfd31b23b4 050ff52f2ec046d38f1bd95650d5ded1
+#: 0ea6eebfd0ac429aa5d6690c9177b4bc 0f22f946b1ce40c383c64816718f82cd
+#: 125512cf49c049ae840870d44c9bfd67 1649eb784a99422cb3f1ec22b423b41c
+#: 1b836dfa84b44a0489963667ad11d84d 1bb738e3970a44f89efdf75109cc57c1
+#: 214d44d93e464183812370c7acd95f29 224c8caab2bf4cd39bbe39e9af4921e1
+#: 23a4b153da8240ec8470867b6d2f4367 28539cf769654a4e8f3f3561ad83ab5f
+#: 2bcfeab901604be2924c35bfe61bf757 31ff22f894894efcb32fe016dbfaf76d
+#: 353f0acb554a484f8ec418cd995b9ce5 3931a0794c9d4e629bb26b52b26b3fcf
+#: 3a786eb8f81a4d8b9fe851a35cf87d40 400580e3ec15442c8e4fe2b4e39c2ae3
+#: 42fa5e6dcb034754a8836fa0e545802b 4462dc3604e94e14be951ffefeb03a1b
+#: 5080811ba6c74f9ca9f19f26667a74cf 5087a53c38194583bcc56c6f82e3e1c8
+#: 513ac8057f4a42e0a72d1afaad7cf13b 5294e6e1e9724811bade1a26e659bcaf
+#: 530bb0c674d24d66909f08a51d4d5473 5356ad1b226444058c7aeb9aa8a1112d
+#: 59fe35524f9e4795a95e9a29a56ebd2e 62e9f7d521704d61a80287f8756a03e7
+#: 701b60afc2964113bba9be6c469bc873 78874cbccc0542778dec0b38fb663558
+#: 82e0610b61ac4afb8a111425d33d5779 88af8b3edcaa4cacb374f79e4c76a7b8
+#: 99a456577a234de09335abdb8ae206fd 99aeaef7d5da475a96c8a10e21f90c06
+#: 9ea1e361544d46049cfedac7516d7991 aaf50da4a60a4dac86523e97503fac4f
+#: b3725d88180e4268b30c9d8ae0a90d3e b9681857492f4542ac8970c3f358b57c
+#: ba21d25290af481198eb994e58eb0d83 be0d0a669cb54f96b9b8278e187d6d25
+#: c15f1e59389c4bc1a89f0b5010c0e154 c3bc9b2c2596466f99a3c2bdfde07a0c
+#: c63c1bec338145b491e651c6091f3ca5 c6dfc551c0d24a7296f823cc272bf64a
+#: c73cb3d545d442809e7f5dff6183b9f2 d55c4b4713234e9eb2db3262d141b3e1
+#: d5e7fd5be6754b1b99cfb08b6bab0af4 d991997a0ec74570a3023cc95e5fbbcf
+#: e1c1908753044f72ba86e4b32dc12001 e336a41cd377402c83c715445615f754
+#: ec7756468c954fc2a932a30392c9f322 efb229aef1aa4001b8f9f6d5743fdd13
+#: f020919eb053453195546776b5e9eb95 f1b1e439069e490d8cccfc04c3d237e2
+#: f7f92629e68c4579b2d4d22f6483e103 fbf7fe74670c47ec8f447cd134ffbf6a
+#: fc88c74316cc40538e3aa658bb3abd9a
+msgid "Returns"
+msgstr "戻り値"
+
+#: ../../docstring 835deea4410e4463b5609934036c35ee of
+#: proteindf_bridge.atomgroup.AtomGroup.add_missing_hydrogens:7
+msgid "Summary report of added hydrogens."
+msgstr "追加された水素のサマリーレポート。"
+
+#: ../../api/proteindf_bridge.atomgroup.rst 0687495521c3457fa2b1228ed957502c
+#: 06c47a41639a4e348e8118782847d45e 0b0bfb9cc921470b9c8ce5170cf613dc
+#: 0d176e6c34d844b280c8cb7504c37ff4 10aa2634db32402ea806a4320ad44631
+#: 13569862d1ae4d7786fda722cee57d25 139b2c94ffd7401d8b44a754a4e2b1ab
+#: 16c2f932fd6643baa227beb60239a0f9 1dd83d5677a24dc28d631fe8e8dee63a
+#: 3319e998b38c46ea96bbbf2af3510ec7 34053711ea714ec2891276033ab2583b
+#: 35e47c59059a4ad191ccd826f2543bd1 37c5063d735040e3b08a5bad3e456ecc
+#: 3cbe3b6f3d6a4aab962b4a830c903975 4ff5c71fbf2542b2adcb0f6dc96f7786
+#: 5128babf6c434572adcd660d9078f01d 53ec72f084424f209ffa6030c5ea2aa0
+#: 5584bd44512f43eb921220c0b58361af 56df8b0fc9e04cf499a5ca60b2860347
+#: 5adc1e78b1744ad394c4be170f237923 5e34d902d2064b57bdc6087aadcf5329
+#: 61b8574f9bf6480989e6cf6d61a184c3 61f70f7054f444d4a5d54cb9cd67bf76
+#: 620dc085d0354cf79b1cf6580fe215ce 6867934b998c495d9206ac0d040b04e3
+#: 6c3e29a740e445ba962b93fedc739c1b 73a36d7308d3430c9d9fa2a21cdc5107
+#: 79b9e478f70c4591ae6e38cb858f7e8e 7ef7b0d59e0e439d92e4be0971c2d2b4
+#: 7f3660e5da7d4e95a478a2c83376c4af 819a1067ed46464faa2bf600bffadbd4
+#: 86f2249a90af40129be0887c0ae0c8b1 8834e4d528f3446384e9c13000943926
+#: 8ba31995156740458f8122fa061543b0 8d5d6686f27d4d109664e6206c138c33
+#: 8e9defbdd49643e08094f5429568a392 94df96f93aab4f07abd6d09f217de07b
+#: 953c65097aa544e7b3dcb0f0009d930a 99e575483f8f464e9c7101c34f974e93
+#: a1943ee965c144cfa6d40444c5c7dd3c a1f0bee47e01412a9db3a547d59ba232
+#: a7908009fd3a4fc9a4d0ff331ca09dab aa8e08cfc9324a2eae7dbad7700b09a6
+#: ac4e2a949d1a4b74bc4f809a7bc44c61 afbf86b4b99346ff8effff535db0952d
+#: b4118a02f23e4aa4b93922d94642e19d bedb75fa337a491e864e5541d49d0cd3
+#: c781a4ba8bf44f90ac67c318e89e669d cb0e445a7f2746b78d4ef188473f47f2
+#: cb489d9affb142febd106df8831621ec cbac4495861d49c8ad1ccd4562b1a928
+#: cedf497c100e47a2aacadd1757d685ec cf5a63913baa4e20a62f965c40f0cc1e
+#: dc8ecd561c0b42abb964f394e57d1e43 e61b1fbc3c7d436ebfdfb04f0792a306
+#: ee3567d4bf7644c78f625b11c50c7aa5 ef7ed04fb04f4c408443cab9def2250c
+#: f9c134ca98fa431a801a913a46a61163
+msgid "Return type"
+msgstr "戻り値の型"
+
+#: ../../docstring 39f9c578e4f142e884c55ac10a58c24d of
+#: proteindf_bridge.atomgroup.AtomGroup.apply_secondary_structure:1
+msgid ""
+"Detects and assigns secondary structure annotations ('H', 'E', '-') to "
+"residues in this chain."
+msgstr "このチェイン内の残基に対して二次構造注釈 ('H', 'E', '-') を検出し割り当てる。"
+
+#: ../../docstring 8a73a72a59d84144baf41e9a2f4e56d1 of
+#: proteindf_bridge.atomgroup.AtomGroup.apply_secondary_structure:3
+msgid "Modifications are applied in-place to residue groups."
+msgstr "変更は残基グループにインプレースで適用される。"
+
+#: ../../docstring 1e07cacb6d304cb0b69b3f2de599932b of
+#: proteindf_bridge.atomgroup.AtomGroup.assign_charges:1
+msgid ""
+"Sequentially assigns partial charges from a sequence to all atoms in the "
+"hierarchy."
+msgstr "シーケンスからの部分電荷を階層内のすべての原子に順番に割り当てる。"
+
+#: ../../docstring 6325ff76313742c189fbd7e3122ff18e of
+#: proteindf_bridge.atomgroup.AtomGroup.assign_charges:3
+msgid "The number of values in `charges` must exactly match the total atom count."
+msgstr "`charges` 内の値の数は、総原子数と正確に一致しなければならない。"
+
+#: ../../docstring 97a3ab4d1fc144d9ad4e53349604a99d of
+#: proteindf_bridge.atomgroup.AtomGroup.assign_charges:5
+msgid "An iterable of numerical charge values."
+msgstr "数値電荷値のイテラブル。"
+
+#: ../../api/proteindf_bridge.atomgroup.rst 26491c74905145db91bc7a741ddd3fba
+#: 3218de56396e44e4b2e5475f21d36fbb 491a7ed5280445e5bd134d4765641d21
+#: 54ce43e899aa40f1a2bb326d35f6b0f0 683bcf9264cd4fffac895731d510d26f
+#: 74e9e263ee834b2996516876ef1b6a3e 85c1f671e9b746b5b0189842d74bb990
+#: 88db350f05e34ddf9631b399df03d3dd 91aed3bde4634883a00f1baf97c13a43
+#: eea20de444d346fbbea33cdf79ba7b2a
+msgid "Raises"
+msgstr "例外"
+
+#: ../../docstring 336783ececf04b07aed8e1f323816a04 of
+#: proteindf_bridge.atomgroup.AtomGroup.assign_charges:8
+msgid "If `charges` is not a valid sequence."
+msgstr "`charges` が有効なシーケンスでない場合。"
+
+#: ../../docstring 2c6aef19273f4be7af2c24b613d53435 of
+#: proteindf_bridge.atomgroup.AtomGroup.assign_charges:9
+msgid "If the length of `charges` does not match the total atom count."
+msgstr "`charges` の長さが総原子数と一致しない場合。"
+
+#: ../../docstring 345666227ec644b3b542ec4b8bcaabb7 of
+#: proteindf_bridge.atomgroup.AtomGroup.atoms:1
+msgid "Returns a list of (key, atom) pairs for all atoms directly in this group."
+msgstr "このグループに直接含まれるすべての原子の (key, atom) ペアのリストを返す。"
+
+#: ../../docstring 2775f83dd201469e8bdd5915248b0c01 of
+#: proteindf_bridge.atomgroup.AtomGroup.atoms:3
+msgid ""
+"If :attr:`sort_atoms` is set to ``\"nice\"``, the items are sorted "
+"naturally."
+msgstr ":attr:`sort_atoms` が ``\"nice\"`` に設定されている場合、項目は自然順にソートされる。"
+
+#: ../../docstring 95ba099fd7a644d3b325dd8c9fee4e2d of
+#: proteindf_bridge.atomgroup.AtomGroup.atoms:5
+msgid "List of (key, atom) pairs."
+msgstr "(key, atom) ペアのリスト。"
+
+#: ../../docstring c414cf1a643b40d1bd5f71120672b972 of
+#: proteindf_bridge.atomgroup.AtomGroup.bonds:1
+msgid "Returns a list of bond records stored directly in this group."
+msgstr "このグループに直接保存されている結合レコードのリストを返す。"
+
+#: ../../docstring 36cbb1ff270c4428bfff88d69b430766
+#: b8602d31b3db401f96229981c6e7cfb5 of
+#: proteindf_bridge.atomgroup.AtomGroup.bonds:3
+#: proteindf_bridge.atomgroup.AtomGroup.get_bond_list:3
+msgid "List of `(atom1_path, atom2_path, order)` tuples."
+msgstr "`(atom1_path, atom2_path, order)` タプルのリスト。"
+
+#: ../../docstring 29618fec66924fc690e9e1e3039e2e98
+#: e97bfa1033b446bba323f595700b579f of
+#: proteindf_bridge.atomgroup.AtomGroup.box:1
+#: proteindf_bridge.atomgroup.AtomGroup.get_box:1
+msgid ""
+"Computes the axis-aligned bounding box enclosing all atoms in the "
+"hierarchy."
+msgstr "階層内のすべての原子を囲む軸平行バウンディングボックスを計算する。"
+
+#: ../../docstring df8362f2e00442289afe40fe9a474869
+#: ef9ff90981d347bbb39c1a8038f3d255 of
+#: proteindf_bridge.atomgroup.AtomGroup.box:3
+#: proteindf_bridge.atomgroup.AtomGroup.get_box:5
+msgid "A tuple of `(min_position, max_position)`."
+msgstr "`(min_position, max_position)` のタプル。"
+
+#: ../../docstring ee0e66ba265a4a2c8093d4024504da7f of
+#: proteindf_bridge.atomgroup.AtomGroup.center:1
+msgid "Computes the geometric center (centroid) of all atoms in the hierarchy."
+msgstr "階層内のすべての原子の幾何中心(重心)を計算する。"
+
+#: ../../docstring 46000de2b8124cc89b0667fc9412881b of
+#: proteindf_bridge.atomgroup.AtomGroup.center:3
+msgid "The centroid coordinates."
+msgstr "重心座標。"
+
+#: ../../docstring f7a0d96b930040c68e8448f1e1ba8d17 of
+#: proteindf_bridge.atomgroup.AtomGroup.charge:1
+msgid "Total electric charge of this group and all its descendant groups."
+msgstr "このグループおよびそのすべての子孫グループの全電荷。"
+
+#: ../../docstring 61b7b8c06aa14c4ebd5f317dd08e586d of
+#: proteindf_bridge.atomgroup.AtomGroup.charge:3
+msgid "Sum of atomic partial charges."
+msgstr "原子部分電荷の総和。"
+
+#: ../../docstring 2fafdea762db45bdb8311f01c070cb3c of
+#: proteindf_bridge.atomgroup.AtomGroup.check_missing_atoms:1
+msgid "Checks for missing and unexpected atoms based on CCD residue templates."
+msgstr "CCD残基テンプレートに基づいて欠損原子および予期しない原子を検査する。"
+
+#: ../../docstring e6edece412144fcebf7c2edcb6ec7945 of
+#: proteindf_bridge.atomgroup.AtomGroup.check_missing_atoms:6
+msgid "Whether to include hydrogen atoms in the check. Defaults to False."
+msgstr "検査に水素原子を含めるかどうか。デフォルトは False。"
+
+#: ../../docstring 37b1a04da18f41bcb8020085ef023b40 of
+#: proteindf_bridge.atomgroup.AtomGroup.check_missing_atoms:10
+msgid "Summary report of missing and unexpected atoms."
+msgstr "欠損原子および予期しない原子のサマリーレポート。"
+
+#: ../../docstring 2ca9c28ddf0048cb955914c858dc7fa7 of
+#: proteindf_bridge.atomgroup.AtomGroup.complete_missing_atoms:1
+msgid "Reconstructs and adds missing heavy atoms based on CCD residue templates."
+msgstr "CCD残基テンプレートに基づいて欠損重原子を再構築して追加する。"
+
+#: ../../docstring bb0472a4c3f3461e839c7157508ade18 of
+#: proteindf_bridge.atomgroup.AtomGroup.complete_missing_atoms:6
+msgid "Maximum allowed anchor superposition RMSD in Angstroms. Defaults to 1.0."
+msgstr "オングストローム単位のアンカー重ね合わせRMSDの許容最大値。デフォルトは 1.0。"
+
+#: ../../docstring d98b0f5cb73e411d877c040795b854e9 of
+#: proteindf_bridge.atomgroup.AtomGroup.complete_missing_atoms:10
+msgid "Summary report of completed and skipped residues."
+msgstr "補完された残基およびスキップされた残基のサマリーレポート。"
+
+#: ../../docstring 48346f4d391843069d42188dabf4e32d
+#: 665fc0896c394802957818797f531097 837e3a965f424bd48c3cbd68e58c4aa3 of
+#: proteindf_bridge.atomgroup.AtomGroup.del_atom:1
+#: proteindf_bridge.atomgroup.AtomGroup.erase_atom:1
+#: proteindf_bridge.atomgroup.AtomGroup.remove_atom:1
+msgid "Removes an atom with the given key from this group."
+msgstr "指定されたキーを持つ原子をこのグループから削除する。"
+
+#: ../../docstring 64f961ee5b6941b2b97338659c7f474a
+#: 8f6ce1dc991f4aa88a59a7a83fedc883 a3e52cc710524f7aa76154c465c1d55a of
+#: proteindf_bridge.atomgroup.AtomGroup.del_atom:3
+#: proteindf_bridge.atomgroup.AtomGroup.erase_atom:6
+#: proteindf_bridge.atomgroup.AtomGroup.remove_atom:3
+msgid "The atom key to remove."
+msgstr "削除する原子のキー。"
+
+#: ../../docstring 097d34a7d9164b72980e87f9a1d35510
+#: b582abbd12674ebab61bdabcf55d7c7a of
+#: proteindf_bridge.atomgroup.AtomGroup.del_atom:6
+#: proteindf_bridge.atomgroup.AtomGroup.remove_atom:6
+msgid "The removed atom, or None if not found."
+msgstr "削除された原子、見つからない場合は None。"
+
+#: ../../docstring 76771a8fd675445c85ae6611aeaf8897
+#: b1cfc62bd0d3461a90c8f38f01ae96fc b24b87b05a7f4dc08f45bbe9307ab72a of
+#: proteindf_bridge.atomgroup.AtomGroup.del_group:1
+#: proteindf_bridge.atomgroup.AtomGroup.erase_group:1
+#: proteindf_bridge.atomgroup.AtomGroup.remove_group:1
+msgid "Removes a child group with the given key from this group."
+msgstr "指定されたキーを持つ子グループをこのグループから削除する。"
+
+#: ../../docstring 322cf88197f8484a897d25e11768bf76
+#: 3806b41f40524dd081bd1c8e380f6a75 a140bba2c47a486089acbc3785b15d92 of
+#: proteindf_bridge.atomgroup.AtomGroup.del_group:3
+#: proteindf_bridge.atomgroup.AtomGroup.erase_group:6
+#: proteindf_bridge.atomgroup.AtomGroup.remove_group:3
+msgid "The child group key to remove."
+msgstr "削除する子グループのキー。"
+
+#: ../../docstring 604aca5c00964ccf9a100ff0cd20a332
+#: b904bcba973c4c1cb49c2f8a42165f57 of
+#: proteindf_bridge.atomgroup.AtomGroup.del_group:6
+#: proteindf_bridge.atomgroup.AtomGroup.remove_group:6
+msgid "The removed child group, or None if not found."
+msgstr "削除された子グループ、見つからない場合は None。"
+
+#: ../../docstring 786aa279f2154dd3a5f2fbbca335ea12 of
+#: proteindf_bridge.atomgroup.AtomGroup.divide_path:1
+msgid "Splits a hierarchical path string into individual component strings."
+msgstr "階層パス文字列を個々のコンポーネント文字列に分割する。"
+
+#: ../../docstring 5aaba7f4614e4072a957f75a6d28bd3f of
+#: proteindf_bridge.atomgroup.AtomGroup.divide_path:3
+msgid "The path string to split."
+msgstr "分割するパス文字列。"
+
+#: ../../docstring 623bbea2ac014fd3a5b364b3e390c79a of
+#: proteindf_bridge.atomgroup.AtomGroup.divide_path:6
+msgid "List of path segment strings."
+msgstr "パスセグメント文字列のリスト。"
+
+#: ../../docstring 46a9c8a8d5314c46b2d20afb9a6a874b of
+#: proteindf_bridge.atomgroup.AtomGroup.erase_atom:3
+msgid ":meth:`remove_atom` instead."
+msgstr "代わりに :meth:`remove_atom` を使用してください。"
+
+#: ../../docstring 29293dfa86df4aaba516f47a837ecc14 of
+#: proteindf_bridge.atomgroup.AtomGroup.erase_group:3
+msgid ":meth:`remove_group` instead."
+msgstr "代わりに :meth:`remove_group` を使用してください。"
+
+#: ../../docstring 81caf41fbc624ed3836733f564f75b87 of
+#: proteindf_bridge.atomgroup.AtomGroup.formula:1
+msgid "Returns the chemical formula formatted using the Hill system."
+msgstr "Hill体系を用いてフォーマットされた化学式を返す。"
+
+#: ../../docstring aff9e6e28af4411e86ee28d087c8dbb6 of
+#: proteindf_bridge.atomgroup.AtomGroup.formula:3
+msgid "Alias for :meth:`get_formula`."
+msgstr ":meth:`get_formula` の別名。"
+
+#: ../../docstring 4d51ecfb58714217b866203b95e3b8a2 of
+#: proteindf_bridge.atomgroup.AtomGroup.formula:5
+msgid "The Hill-system chemical formula."
+msgstr "Hill体系の化学式。"
+
+#: ../../docstring fb3e6e317e384b11ab6b30f0ab61dcc0 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom:1
+msgid "Retrieves an atom matching the given key or name from this group."
+msgstr "指定されたキーまたは名前に一致する原子をこのグループから取得する。"
+
+#: ../../docstring 8db73f01bb504766a0850b6bc4a08371
+#: 8ef0bdb2aeed469d84e5455f01b8633c of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom:3
+#: proteindf_bridge.atomgroup.AtomGroup.has_atom:3
+msgid "The atom key or name to search for."
+msgstr "検索する原子のキーまたは名前。"
+
+#: ../../docstring 124ef7cb177c4ad684ce9ab4a030ff07 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom:6
+msgid "The matching atom reference, or None if not found."
+msgstr "一致した原子への参照、見つからない場合は None。"
+
+#: ../../docstring 09ac9d1cdf0242ed92588e2a81f1aa65 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_keys:1
+msgid "Returns a list of keys of all direct atoms."
+msgstr "すべての直接の原子のキーのリストを返す。"
+
+#: ../../docstring 944b0f13afe54f2e9ef1d4df16c100aa of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_keys:3
+msgid ""
+"If :attr:`sort_atoms` is set to ``\"nice\"``, the keys are sorted "
+"naturally."
+msgstr ":attr:`sort_atoms` が ``\"nice\"`` に設定されている場合、キーは自然順にソートされる。"
+
+#: ../../docstring e22d5cf41d3a46b690c860dc4464a392 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_keys:5
+msgid "List of atom keys."
+msgstr "原子キーのリスト。"
+
+#: ../../docstring 5fac3fb80ca147d39eda25a837e98e85 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_kinds:1
+msgid "Returns a set of unique chemical element symbols present in the hierarchy."
+msgstr "階層内に存在する一意の元素記号のセットを返す。"
+
+#: ../../docstring 0a267c7319904425bfcd4c20fd2dc47b of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_kinds:3
+#, python-brace-format
+msgid "Set of element symbols (e.g. `{\"C\", \"H\", \"N\", \"O\"}`)."
+msgstr "元素記号のセット (例: `{\"C\", \"H\", \"N\", \"O\"}`)。"
+
+#: ../../docstring 9f8f318923ee40f4b6e35f58c5c926e5 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_kinds_count:1
+msgid "Returns a dictionary mapping element symbols to their occurrence counts."
+msgstr "元素記号を出現回数にマッピングした辞書を返す。"
+
+#: ../../docstring eee0bbe75b964e3ba482c2a17ce06ac5 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_kinds_count:3
+msgid "Counts of each chemical element."
+msgstr "各元素の出現回数。"
+
+#: ../../docstring 9ed4cc675fe24535ae7124239f7f76f8 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_list:1
+msgid ""
+"Recursively collects and returns all atoms in this group and all "
+"descendant groups."
+msgstr "このグループおよびすべての子孫グループ内のすべての原子を再帰的に収集して返す。"
+
+#: ../../docstring 15a6cc18cde541018f7f67d2dfcfa832 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_atom_list:3
+msgid "Flat list of all atoms in the hierarchy."
+msgstr "階層内のすべての原子のフラットなリスト。"
+
+#: ../../docstring 9cc4334f418a4a57be60d0dbd86e5c37 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_bond_list:1
+msgid "Returns a list of all bonds in this group and all its descendant groups."
+msgstr "このグループおよびそのすべての子孫グループ内のすべての結合のリストを返す。"
+
+#: ../../docstring 8fc1de2679114a46ad26e4bd4eb399e0 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_box:3
+msgid "Alias for :meth:`box`."
+msgstr ":meth:`box` の別名。"
+
+#: ../../docstring d1438960fc294548a65544e052dbc581 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_family:1
+msgid ""
+"Navigates the hierarchy tree and retrieves the group matching an absolute"
+" path."
+msgstr "階層木を探索し、絶対パスに一致するグループを取得する。"
+
+#: ../../docstring 56fba2fe035242aeac02ae3775390e65 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_family:3
+msgid ""
+"Searches descendants first; if not found within the subtree, traverses up"
+" through ancestor groups to search the tree. Does not support relative "
+"paths (such as ``\".\"`` or ``\"..\"``)."
+msgstr ""
+"最初に子孫を検索し、サブツリー内で見つからない場合は祖先グループを遡って木を検索する。相対パス (``\".\"`` や ``\"..\"`` "
+"など) には未対応。"
+
+#: ../../docstring 1200cb32304345ce89196a5c72e7996b of
+#: proteindf_bridge.atomgroup.AtomGroup.get_family:7
+msgid "The absolute path to navigate to (e.g. ``\"/protein/chainA\"``)."
+msgstr "ナビゲート先の絶対パス (例: ``\"/protein/chainA\"``)。"
+
+#: ../../docstring bf32633387b6432da8b6e4d5b4f2d0ab of
+#: proteindf_bridge.atomgroup.AtomGroup.get_family:10
+msgid "The matched group, or None if not found."
+msgstr "一致したグループ、見つからない場合は None。"
+
+#: ../../docstring 16a83b5357e44b44b46f9849afbc17ba of
+#: proteindf_bridge.atomgroup.AtomGroup.get_formula:1
+msgid "Computes the chemical formula formatted using the Hill system."
+msgstr "Hill体系を用いてフォーマットされた化学式を計算する。"
+
+#: ../../docstring 42e15c62be564f188fa2725359aae954 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_formula:3
+msgid ""
+"If carbon is present, carbon is listed first, followed by hydrogen, and "
+"then all other elements in alphabetical order. Otherwise, all elements "
+"are listed in alphabetical order."
+msgstr "炭素が存在する場合、炭素が最初に記載され、続いて水素、その後に他のすべての元素がアルファベット順に記載される。それ以外の場合、すべての元素がアルファベット順に記載される。"
+
+#: ../../docstring f8aa622946ba4146a06146bb628c9d9c of
+#: proteindf_bridge.atomgroup.AtomGroup.get_formula:7
+msgid "The Hill-system chemical formula (e.g. \"C6H12O6\")."
+msgstr "Hill体系の化学式 (例: \"C6H12O6\")。"
+
+#: ../../docstring 275dfebbde2c44b1beb7cd43002b0466 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_group:1
+msgid "Retrieves a child group matching the given key or name from this group."
+msgstr "指定されたキーまたは名前に一致する子グループをこのグループから取得する。"
+
+#: ../../docstring 18228375cd614eafa920955c51aa9b90
+#: 8f8be293a37544768c626e8389b40c34 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_group:3
+#: proteindf_bridge.atomgroup.AtomGroup.has_group:3
+msgid "The child group key or name."
+msgstr "子グループのキーまたは名前。"
+
+#: ../../docstring 5a05cd2dfd2f408bb48eba2c603a64d2 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_group:6
+msgid "The child group reference, or None if not found."
+msgstr "一致した子グループへの参照、見つからない場合は None。"
+
+#: ../../docstring 1c5cb0e3e8f9481baa1230a2db53484d of
+#: proteindf_bridge.atomgroup.AtomGroup.get_group_list:1
+msgid "Returns a list of keys of all direct child groups."
+msgstr "すべての直接の子グループのキーのリストを返す。"
+
+#: ../../docstring 92328ffd0ec6465ead08b70b1df46a1c of
+#: proteindf_bridge.atomgroup.AtomGroup.get_group_list:3
+msgid ""
+"If :attr:`sort_groups` is set to ``\"nice\"``, the keys are sorted "
+"naturally."
+msgstr ":attr:`sort_groups` が ``\"nice\"`` に設定されている場合、キーは自然順にソートされる。"
+
+#: ../../docstring c9dec8d0face4c35a09026782c83fa74 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_group_list:5
+msgid "List of child group keys."
+msgstr "子グループキーのリスト。"
+
+#: ../../docstring 28cbfa56045046aa95f204228f04a434 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_number_of_all_atoms:1
+msgid ""
+"Returns the total number of atoms in this group and all its descendant "
+"groups."
+msgstr "このグループおよびそのすべての子孫グループ内の総原子数を返す。"
+
+#: ../../docstring a722b1ac52aa453097ca06d0b1cd6748 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_number_of_all_atoms:3
+msgid "Total number of atoms across the entire sub-tree."
+msgstr "サブツリー全体の総原子数。"
+
+#: ../../docstring 47146fd40f624dcca046c0b3e971c022 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_number_of_atoms:1
+msgid "Returns the number of direct atoms contained in this group."
+msgstr "このグループに直接含まれる原子の数を返す。"
+
+#: ../../docstring 5c17414d97b1454e8f346673afdce793 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_number_of_atoms:3
+msgid "Number of direct atoms."
+msgstr "直接の原子の数。"
+
+#: ../../docstring 87eb097c6fa148f4a72255829b2bfc01 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_number_of_bonds:1
+msgid "Returns the number of bonds stored directly in this group."
+msgstr "このグループに直接保存されている結合の数を返す。"
+
+#: ../../docstring 6fa2b633003f4114b02a3081409d879e of
+#: proteindf_bridge.atomgroup.AtomGroup.get_number_of_bonds:3
+msgid "Number of direct bonds."
+msgstr "直接の結合の数。"
+
+#: ../../docstring 0afc2c7dedf14ddb82d21c8557440fce of
+#: proteindf_bridge.atomgroup.AtomGroup.get_number_of_groups:1
+msgid "Returns the number of direct child groups contained in this group."
+msgstr "このグループに直接含まれる子グループの数を返す。"
+
+#: ../../docstring 7353256050b54af9be99d82d1d268a52 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_number_of_groups:3
+msgid "Number of direct child groups."
+msgstr "直接の子グループの数。"
+
+#: ../../docstring 5169faa90e7b499b8bde01f8dd66198a of
+#: proteindf_bridge.atomgroup.AtomGroup.get_path_list:1
+msgid ""
+"Recursively collects and returns the paths of all atoms in this group and"
+" descendant groups."
+msgstr "このグループおよび子孫グループ内のすべての原子のパスを再帰的に収集して返す。"
+
+#: ../../docstring b891e69f729d4bc880814dcad2a77991 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_path_list:3
+msgid "List of full paths for all atoms in the hierarchy."
+msgstr "階層内のすべての原子の完全パスのリスト。"
+
+#: ../../docstring 56c488669dca40769fc7d8e10906b57e of
+#: proteindf_bridge.atomgroup.AtomGroup.get_raw_data:1
+msgid "Serializes the hierarchy tree into a nested dictionary representation."
+msgstr "階層木をネストした辞書表現にシリアライズする。"
+
+#: ../../docstring 2c90e85a6fca4187b3fb9dc411e88fc8 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_raw_data:3
+msgid "Nested dictionary containing group and atom data."
+msgstr "グループおよび原子データを含むネストした辞書。"
+
+#: ../../docstring 746285cf99984902b6333e93dade32db of
+#: proteindf_bridge.atomgroup.AtomGroup.get_xyz:1
+msgid ""
+"Generates an XYZ-format coordinate block string for all atoms in the "
+"hierarchy."
+msgstr "階層内のすべての原子に対するXYZフォーマットの座標ブロック文字列を生成する。"
+
+#: ../../docstring 8b4d2450e744441bb8c1dd50886243d4 of
+#: proteindf_bridge.atomgroup.AtomGroup.get_xyz:3
+msgid "Multi-line XYZ coordinate string."
+msgstr "複数行のXYZ座標文字列。"
+
+#: ../../docstring 802e69dfb1034066a68e1ac61fff0ce6 of
+#: proteindf_bridge.atomgroup.AtomGroup.groups:1
+msgid ""
+"Returns a list of (key, group) pairs for all child groups directly in "
+"this group."
+msgstr "このグループに直接含まれるすべての子グループの (key, group) ペアのリストを返す。"
+
+#: ../../docstring 6109ea63947f4d0d9bea62046c710520 of
+#: proteindf_bridge.atomgroup.AtomGroup.groups:3
+msgid ""
+"If :attr:`sort_groups` is set to ``\"nice\"``, the items are sorted "
+"naturally."
+msgstr ":attr:`sort_groups` が ``\"nice\"`` に設定されている場合、項目は自然順にソートされる。"
+
+#: ../../docstring cb195b5296034912afac5f6551e390da of
+#: proteindf_bridge.atomgroup.AtomGroup.groups:5
+msgid "List of (key, group) pairs."
+msgstr "(key, group) ペアのリスト。"
+
+#: ../../docstring c7603e77b334430fac382b8a6b263d02 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_atom:1
+msgid ""
+"Checks whether an atom matching the given key or name exists in this "
+"group."
+msgstr "指定されたキーまたは名前に一致する原子がこのグループに存在するか確認する。"
+
+#: ../../docstring 6585a2898e34490ba0d658773f2e4864 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_atom:6
+msgid "True if a matching atom is found, False otherwise."
+msgstr "一致する原子が見つかった場合は True、そうでない場合は False。"
+
+#: ../../docstring ea6cfb40ac6449e0b447a1048822d5b2 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_atomkey:1
+msgid "Checks whether an atom with the given key exists directly in this group."
+msgstr "指定されたキーを持つ原子がこのグループに直接存在するか確認する。"
+
+#: ../../docstring f0c03610c49b485e8da18872b3a3b90c of
+#: proteindf_bridge.atomgroup.AtomGroup.has_atomkey:3
+msgid "The atom key."
+msgstr "原子のキー。"
+
+#: ../../docstring bf502ff49435488bbf6f9ee6338c5c23 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_atomkey:6
+msgid "True if an atom with the key exists, False otherwise."
+msgstr "そのキーを持つ原子が存在する場合は True、そうでない場合は False。"
+
+#: ../../docstring cd70c5b692404b219b8fedcbfe53a1a9 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_atomname:1
+msgid "Checks whether an atom with the given name exists directly in this group."
+msgstr "指定された名前を持つ原子がこのグループに直接存在するか確認する。"
+
+#: ../../docstring bce4cb56d3a6459bbe37f5807f8a0a29 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_atomname:3
+msgid "The atom name."
+msgstr "原子の名前。"
+
+#: ../../docstring 9202c0a99ae14ebd9d01e3a75039f5a3 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_atomname:6
+msgid "True if an atom with the name exists, False otherwise."
+msgstr "その名前を持つ原子が存在する場合は True、そうでない場合は False。"
+
+#: ../../docstring 31d519e345f94cd088d1df4581cd2617 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_group:1
+msgid ""
+"Checks whether a child group matching the given key or name exists in "
+"this group."
+msgstr "指定されたキーまたは名前に一致する子グループがこのグループに存在するか確認する。"
+
+#: ../../docstring a81f7df78bd64d4481683d8408ec5288 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_group:6
+msgid "True if a matching child group is found, False otherwise."
+msgstr "一致する子グループが見つかった場合は True、そうでない場合は False。"
+
+#: ../../docstring dfaea8f2eaf04eb3a27a0eff78367a15 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_groupkey:1
+msgid ""
+"Checks whether a child group with the given key exists directly in this "
+"group."
+msgstr "指定されたキーを持つ子グループがこのグループに直接存在するか確認する。"
+
+#: ../../docstring 2831a0aabdf246b4a8197820071bde1a
+#: b2014ae4f9e146d8bbc5e560d61b1a4c of
+#: proteindf_bridge.atomgroup.AtomGroup.has_groupkey:3
+#: proteindf_bridge.atomgroup.AtomGroup.set_group:5
+msgid "The child group key."
+msgstr "子グループのキー。"
+
+#: ../../docstring f2da6d2afa3540589c85120eeb7391e1 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_groupkey:6
+msgid "True if a child group with the key exists, False otherwise."
+msgstr "そのキーを持つ子グループが存在する場合は True、そうでない場合は False。"
+
+#: ../../docstring 3c2775a1c83b4dfebf1827effc9e457c of
+#: proteindf_bridge.atomgroup.AtomGroup.has_groupname:1
+msgid ""
+"Checks whether a child group with the given name exists directly in this "
+"group."
+msgstr "指定された名前を持つ子グループがこのグループに直接存在するか確認する。"
+
+#: ../../docstring ede5597adfd844a3adf84926546a6370 of
+#: proteindf_bridge.atomgroup.AtomGroup.has_groupname:3
+msgid "The child group name."
+msgstr "子グループの名前。"
+
+#: ../../docstring 21b559c6ed454247bb14f312a1f69acd of
+#: proteindf_bridge.atomgroup.AtomGroup.has_groupname:6
+msgid "True if a child group with the name exists, False otherwise."
+msgstr "その名前を持つ子グループが存在する場合は True、そうでない場合は False。"
+
+#: ../../docstring 907d18350b864cb59484acd73d0ae89e of
+#: proteindf_bridge.atomgroup.AtomGroup.is_chain_level:1
+msgid "Checks whether this group is at the chain level (path depth 2)."
+msgstr "このグループがチェインレベル (パス深度2) かどうかを確認する。"
+
+#: ../../docstring 1e20533f3bae4135b99bb240a85bcfc2 of
+#: proteindf_bridge.atomgroup.AtomGroup.is_chain_level:3
+msgid "True if at chain level, False otherwise."
+msgstr "チェインレベルの場合は True、そうでない場合は False。"
+
+#: ../../docstring f3e265f40d19408ca3b1dd9f1eaf60fc of
+#: proteindf_bridge.atomgroup.AtomGroup.is_model_level:1
+msgid "Checks whether this group is at the model level (path depth 1)."
+msgstr "このグループがモデルレベル (パス深度1) かどうかを確認する。"
+
+#: ../../docstring 570ba4b746c648309d34e36bceda525c of
+#: proteindf_bridge.atomgroup.AtomGroup.is_model_level:3
+msgid "True if at model level, False otherwise."
+msgstr "モデルレベルの場合は True、そうでない場合は False。"
+
+#: ../../docstring 89aaa386e002451190aaa4ae657f89c9 of
+#: proteindf_bridge.atomgroup.AtomGroup.is_residue_level:1
+msgid "Checks whether this group is at the residue level (path depth 3)."
+msgstr "このグループが残基レベル (パス深度3) かどうかを確認する。"
+
+#: ../../docstring 2c02dcf50cbf4ae8be47d756981ab0fa of
+#: proteindf_bridge.atomgroup.AtomGroup.is_residue_level:3
+msgid "True if at residue level, False otherwise."
+msgstr "残基レベルの場合は True、そうでない場合は False。"
+
+#: ../../docstring 9e7f37aca4114435bcf6bd44f0a79b3f of
+#: proteindf_bridge.atomgroup.AtomGroup.merge:1
+msgid "Merges another `AtomGroup` hierarchy into this group in-place."
+msgstr "別の `AtomGroup` 階層をこのグループにインプレースでマージする。"
+
+#: ../../docstring d224e02db1904f4d90295ead4f54052d of
+#: proteindf_bridge.atomgroup.AtomGroup.merge:3
+msgid ""
+"Subgroups and atoms are merged recursively. Existing bonds and secondary "
+"structure information from `other` are also incorporated."
+msgstr "サブグループと原子は再帰的にマージされる。`other` からの既存の結合および二次構造情報も組み込まれる。"
+
+#: ../../docstring fb57824286b44b6bae32732e8f70f402 of
+#: proteindf_bridge.atomgroup.AtomGroup.merge:6
+msgid "The atom group to merge into this group."
+msgstr "このグループにマージする原子グループ。"
+
+#: ../../docstring 7f0dc1ba18b84f0e822c32ab30fc59ff of
+#: proteindf_bridge.atomgroup.AtomGroup.name:1
+msgid "Name of this atom group."
+msgstr "この原子グループの名前。"
+
+#: ../../docstring f1f0846245ba4dbbb06478791f3de304 of
+#: proteindf_bridge.atomgroup.AtomGroup.name:3
+msgid "The group name."
+msgstr "グループ名。"
+
+#: ../../docstring bdc9abb5d5f146b0af648d87feb82d2a of
+#: proteindf_bridge.atomgroup.AtomGroup.nuclei_charge:1
+msgid "Nuclear charge of all atoms in this group and all descendant groups."
+msgstr "このグループおよびすべての子孫グループ内のすべての原子の核電荷。"
+
+#: ../../docstring e90dc4db13eb4de29e8e160c6727c4ef of
+#: proteindf_bridge.atomgroup.AtomGroup.nuclei_charge:3
+msgid ""
+"For atoms where atomic number is zero, their partial charge is used "
+"instead."
+msgstr "原子番号がゼロの原子については、代わりにその部分電荷が使用される。"
+
+#: ../../docstring 7907059d4f2c4fe8811409fb016d78e6 of
+#: proteindf_bridge.atomgroup.AtomGroup.nuclei_charge:5
+msgid "Total nuclear charge."
+msgstr "全核電荷。"
+
+#: ../../docstring 77bb31399e4b484c80c1075016d3ed37 of
+#: proteindf_bridge.atomgroup.AtomGroup.parent:1
+msgid "Parent `AtomGroup` in the hierarchy, or None if this is a root group."
+msgstr "階層における親 `AtomGroup`、ルートグループの場合は None。"
+
+#: ../../docstring e0a67ab7cf3d4c6895a0dce96b3f34c1 of
+#: proteindf_bridge.atomgroup.AtomGroup.parent:3
+msgid "The parent group reference, or None."
+msgstr "親グループへの参照、または None。"
+
+#: ../../docstring 9815f3265646467d9388593e05eeb67c of
+#: proteindf_bridge.atomgroup.AtomGroup.path:1
+msgid "Hierarchical path of this group from the root (e.g. \"/model_1/A/\")."
+msgstr "ルートからのこのグループの階層パス (例: \"/model_1/A/\")。"
+
+#: ../../docstring bc6a2c5264394d55b8acb8103ab9967b of
+#: proteindf_bridge.atomgroup.AtomGroup.path:3
+msgid "The hierarchical path."
+msgstr "階層パス。"
+
+#: ../../docstring 67e88eacb0b54c29a4d27f7840351834 of
+#: proteindf_bridge.atomgroup.AtomGroup.path_depth:1
+msgid "Returns the depth of this group in the hierarchy."
+msgstr "階層におけるこのグループの深度を返す。"
+
+#: ../../docstring 637f79d3212347e980228b29efa3a813 of
+#: proteindf_bridge.atomgroup.AtomGroup.path_depth:3
+msgid "The path depth (0 for root, 1 for model, 2 for chain, 3 for residue)."
+msgstr "パス深度 (ルートなら0、モデルなら1、チェインなら2、残基なら3)。"
+
+#: ../../docstring 1f9f3c6c79764d24b23562639967fba5 of
+#: proteindf_bridge.atomgroup.AtomGroup.pickup_atoms:1
+msgid ""
+"Recursively searches and collects atoms whose key or name matches the "
+"target string."
+msgstr "キーまたは名前が対象文字列と一致する原子を再帰的に検索して収集する。"
+
+#: ../../docstring 98945e94077d40aa802d0d8e91922d5d of
+#: proteindf_bridge.atomgroup.AtomGroup.pickup_atoms:3
+msgid "The atom key or name to match."
+msgstr "一致対象の原子キーまたは名前。"
+
+#: ../../docstring 0ccddf0f879941bfb70ef76e86fb4e9e of
+#: proteindf_bridge.atomgroup.AtomGroup.pickup_atoms:6
+msgid "List of matching atoms found across the hierarchy."
+msgstr "階層全体で見つかった一致する原子のリスト。"
+
+#: ../../docstring 450e5218feca494781e92ef012be421b of
+#: proteindf_bridge.atomgroup.AtomGroup.real_nuclei_charge:1
+msgid ""
+"Sum of atomic numbers of all atoms in this group and all descendant "
+"groups."
+msgstr "このグループおよびすべての子孫グループ内のすべての原子の原子番号の総和。"
+
+#: ../../docstring 1842edd1719f48a9942ceae1f1227841
+#: 29b6b5d283e14db286a25d90254bca95 of
+#: proteindf_bridge.atomgroup.AtomGroup.real_nuclei_charge:3
+#: proteindf_bridge.atomgroup.AtomGroup.sum_of_atomic_number:3
+msgid "Sum of atomic numbers."
+msgstr "原子番号の総和。"
+
+#: ../../docstring 9370da75116d41499a192631e93666be of
+#: proteindf_bridge.atomgroup.AtomGroup.restructure:1
+msgid ""
+"Reorganizes atoms to match the hierarchy of a reference `AtomGroup` based"
+" on coordinate proximity."
+msgstr "座標の近接性に基づいて参照 `AtomGroup` の階層に一致するように原子を再構成する。"
+
+#: ../../docstring fea8e3c3c47d448e988cc00bcd878790 of
+#: proteindf_bridge.atomgroup.AtomGroup.restructure:3
+msgid "Reference structure providing the target hierarchy."
+msgstr "対象の階層を提供する参照構造。"
+
+#: ../../docstring 4c329fe1e75242d89fbb36f27108c26c of
+#: proteindf_bridge.atomgroup.AtomGroup.restructure:5
+msgid "Proximity distance threshold in Angstroms. Defaults to 1.0e-5."
+msgstr "オングストローム単位の近接距離閾値。デフォルトは 1.0e-5。"
+
+#: ../../docstring 41194f11d17b4533b21afaff3bd66a23 of
+#: proteindf_bridge.atomgroup.AtomGroup.restructure:8
+msgid "A new restructured atom group."
+msgstr "再構成された新しい原子グループ。"
+
+#: ../../docstring 7eeb789badc84ce1b0ad930e12dc8e6c of
+#: proteindf_bridge.atomgroup.AtomGroup.rotate:1
+msgid ""
+"Rotates all atomic coordinates in this hierarchy using a 3x3 rotation "
+"matrix."
+msgstr "3x3 回転行列を用いてこの階層内のすべての原子座標を回転させる。"
+
+#: ../../docstring 59f33b63297f4785b6fae0c034950ee3 of
+#: proteindf_bridge.atomgroup.AtomGroup.rotate:3
+msgid ""
+"A 3x3 rotation matrix. Accepts a :class:`Matrix` instance or any object "
+"providing `rows`, `cols`, and `get(row, col)`."
+msgstr ""
+"3x3 回転行列。:class:`Matrix` インスタンス、または `rows`, `cols`, `get(row, col)` "
+"を提供する任意のオブジェクトを受け付ける。"
+
+#: ../../docstring 6da4e3693e3445c2acf1c1ecc41004e6 of
+#: proteindf_bridge.atomgroup.AtomGroup.rotate:7
+msgid "If `rotmat` is not a :class:`Matrix` or lacks `rows`, `cols`, or `get`."
+msgstr "`rotmat` が :class:`Matrix` でないか、`rows`, `cols`, `get` を欠いている場合。"
+
+#: ../../docstring 8f1cdc6516f948cfb607dc9e537e7aef of
+#: proteindf_bridge.atomgroup.AtomGroup.rotate:8
+msgid "If the dimensions of `rotmat` are not 3x3."
+msgstr "`rotmat` の次元が 3x3 でない場合。"
+
+#: ../../docstring 4f9f74bc40be41cb845868e66225503f of
+#: proteindf_bridge.atomgroup.AtomGroup.save_csv:1
+msgid "Exports the hierarchical atom and group data to a CSV file."
+msgstr "階層的な原子およびグループデータをCSVファイルに出力する。"
+
+#: ../../docstring cd681c3ee668450f9516ad5de1079db6 of
+#: proteindf_bridge.atomgroup.AtomGroup.save_csv:3
+msgid "The CSV is written atomically via a temporary file."
+msgstr "CSVは一時ファイルを介してアトミックに書き込まれる。"
+
+#: ../../docstring 28b9430ee2a748d8bd145f025722a70c of
+#: proteindf_bridge.atomgroup.AtomGroup.save_csv:5
+msgid "Destination file path for the CSV file."
+msgstr "CSVファイルの出力先ファイルパス。"
+
+#: ../../docstring fe784af39d0a4379a932d8ba90132d0a of
+#: proteindf_bridge.atomgroup.AtomGroup.save_csv:8
+msgid "If file creation, writing, or renaming fails."
+msgstr "ファイルの作成、書き込み、またはリネームに失敗した場合。"
+
+#: ../../docstring 4ff9ae57e59d4df88cd4a87284a73e57 of
+#: proteindf_bridge.atomgroup.AtomGroup.secondary_structure:1
+msgid "Secondary structure code of this residue group ('H', 'E', '-', or None)."
+msgstr "この残基グループの二次構造コード ('H', 'E', '-', または None)。"
+
+#: ../../docstring 0848d170da584327a4261e1868ac709d of
+#: proteindf_bridge.atomgroup.AtomGroup.secondary_structure:3
+msgid "'H' for helix, 'E' for strand, '-' for loop, or None."
+msgstr "ヘリックスは 'H'、ストランドは 'E'、ループは '-'、または None。"
+
+#: ../../docstring b78933daa53444aca2c51bf70b53c58f of
+#: proteindf_bridge.atomgroup.AtomGroup.select:1
+msgid ""
+"Extracts a subset of atoms/groups matching a selector into a new "
+"`AtomGroup`."
+msgstr "セレクタに一致する原子/グループのサブセットを新しい `AtomGroup` に抽出する。"
+
+#: ../../docstring 81b672287dd34981b14cc9111b5d2445 of
+#: proteindf_bridge.atomgroup.AtomGroup.select:3
+msgid ""
+"A selector object (e.g. `SelectSymbol`, `SelectName`, `SelectPath`, etc.)"
+" or any object providing an `is_match` method."
+msgstr ""
+"セレクタオブジェクト (例: `SelectSymbol`, `SelectName`, `SelectPath` など)、または "
+"`is_match` メソッドを提供する任意のオブジェクト。"
+
+#: ../../docstring e7826c0eb7064a85b7c9d0cb5acea3e5 of
+#: proteindf_bridge.atomgroup.AtomGroup.select:7
+msgid "A new atom group containing only the matched components."
+msgstr "一致したコンポーネントのみを含む新しい原子グループ。"
+
+#: ../../docstring d7bf60f6b8404a6fa0992dff2ed3f6f2 of
+#: proteindf_bridge.atomgroup.AtomGroup.select:10
+msgid "If `selector` is not a recognized selector type."
+msgstr "`selector` が認識可能なセレクタ型でない場合。"
+
+#: ../../docstring 1cade0e8734f4d3391866f310c9bccf4 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_atom:1
+msgid "Inserts an atom into this group or at a specified hierarchical path."
+msgstr "このグループ内、または指定された階層パスに原子を挿入する。"
+
+#: ../../docstring 7775a0b5b6514576bc2e97d4fd70d687 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_atom:3
+msgid ""
+"If `key` contains path separators (e.g. ``\"subgroup/C1\"``), "
+"intermediate child groups are created as needed and the atom is inserted "
+"at the leaf. The inserted atom is deep-copied into the tree."
+msgstr ""
+"`key` にパス区切り文字が含まれる場合 (例: "
+"``\"subgroup/C1\"``)、必要に応じて中間子グループが作成され、原子は末端に挿入される。挿入された原子は木内にディープコピーされる。"
+
+#: ../../docstring 70e6df467e104e69946cd5da3b7fd012 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_atom:7
+msgid "The atom key or relative/absolute path."
+msgstr "原子のキー、または相対/絶対パス。"
+
+#: ../../docstring c60277cf077e4c69a856017de73d57ad of
+#: proteindf_bridge.atomgroup.AtomGroup.set_atom:9
+msgid "The atom to insert."
+msgstr "挿入する原子。"
+
+#: ../../docstring 58acbaf4fa8e406ab88601773d5ce759 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_atom:12
+msgid "If `atom` is not an `Atom` instance."
+msgstr "`atom` が `Atom` インスタンスでない場合。"
+
+#: ../../docstring 52610d64e9404eff89ccdbf1cb541703 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_by_dict_data:1
+msgid "Replaces the group content with data loaded from a nested dictionary."
+msgstr "グループの内容をネストした辞書から読み込まれたデータで置き換える。"
+
+#: ../../docstring 80aa9872bf2340249d69b5144b52c731 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_by_dict_data:3
+msgid "Unrecognized keys at top level are ignored."
+msgstr "トップレベルの認識されないキーは無視される。"
+
+#: ../../docstring a5b853df657c4e13a2fe35bfe5becd67 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_by_dict_data:5
+msgid "Nested dictionary representing tree data."
+msgstr "木データを表すネストした辞書。"
+
+#: ../../docstring 54834458f5c64092831c65da132380a7 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_by_dict_data:8
+msgid "Self, populated with the dictionary data."
+msgstr "辞書データが設定された自身 (self)。"
+
+#: ../../docstring 60372106b36445498e3ede7bc90cb94c of
+#: proteindf_bridge.atomgroup.AtomGroup.set_by_dict_data:11
+msgid "If `data` is not a dict."
+msgstr "`data` が dict でない場合。"
+
+#: ../../docstring 069f675eda9841c0a0f7a28c4bac0f66 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_by_dict_data:12
+msgid "If nested atom data within the dictionary is invalid."
+msgstr "辞書内のネストした原子データが無効な場合。"
+
+#: ../../docstring a9a51f21821042cd8cfdef5bb08cfa95 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_group:1
+msgid "Inserts a child group into this group with the specified key."
+msgstr "指定されたキーでこのグループに子グループを挿入する。"
+
+#: ../../docstring 132dc92c058e4f9787ce80897464031b of
+#: proteindf_bridge.atomgroup.AtomGroup.set_group:3
+msgid "The inserted group is deep-copied into the tree."
+msgstr "挿入されたグループは木内にディープコピーされる。"
+
+#: ../../docstring 2cb225aab7cd4f6db3fdcd6af2bb899d of
+#: proteindf_bridge.atomgroup.AtomGroup.set_group:7
+msgid "The child group to insert."
+msgstr "挿入する子グループ。"
+
+#: ../../docstring 43ca6b69c78c46b697151b1cb99df3a4 of
+#: proteindf_bridge.atomgroup.AtomGroup.set_group:10
+msgid "If `group` is not an `AtomGroup` instance."
+msgstr "`group` が `AtomGroup` インスタンスでない場合。"
+
+#: ../../docstring 5769801c4b9d459d938ee903fd899fcc of
+#: proteindf_bridge.atomgroup.AtomGroup.setup:1
+msgid ""
+"Assigns standard bonds, bond orders, and atom types using the built-in "
+"CCD template database."
+msgstr "組み込みCCDテンプレートデータベースを使用して、標準的な結合、結合次数、原子タイプを割り当てる。"
+
+#: ../../docstring 6891906e80da424590765df29fcc229f
+#: 7bdca374f390439d910cdfdc0c948c74 of
+#: proteindf_bridge.atomgroup.AtomGroup.setup:3
+#: proteindf_bridge.atomgroup.AtomGroup.setup_with_db:6
+msgid "If an atom has an unrecognized symbol or lacks covalent radius data."
+msgstr "原子の元素記号が認識されないか、共有結合半径データを欠いている場合。"
+
+#: ../../docstring 255e09e2d8a04fb99ae29561f7b2c45a of
+#: proteindf_bridge.atomgroup.AtomGroup.setup_with_db:1
+msgid ""
+"Assigns bonds, bond orders, and atom types using a provided CCD template "
+"database."
+msgstr "提供されたCCDテンプレートデータベースを使用して、結合、結合次数、原子タイプを割り当てる。"
+
+#: ../../docstring 68e9ba1a905b44afa22dae25717c9c5b of
+#: proteindf_bridge.atomgroup.AtomGroup.setup_with_db:3
+msgid "The Chemical Component Dictionary template database."
+msgstr "Chemical Component Dictionary (CCD) テンプレートデータベース。"
+
+#: ../../docstring fbcc0ff5279b415a858bcd8e70b6e081 of
+#: proteindf_bridge.atomgroup.AtomGroup.shift_by:1
+msgid ""
+"Translates all atomic coordinates in this hierarchy by a displacement "
+"vector."
+msgstr "変位ベクトルによりこの階層内のすべての原子座標を並進させる。"
+
+#: ../../docstring 37a0b525c66d4efcbd99dca2e370df5b of
+#: proteindf_bridge.atomgroup.AtomGroup.shift_by:3
+msgid "The translation displacement vector."
+msgstr "並進変位ベクトル。"
+
+#: ../../docstring e0f6baac861d410d86e1ba494e39c4f9 of
+#: proteindf_bridge.atomgroup.AtomGroup.shift_by:6
+msgid "If `dir` cannot be converted to a `Position`."
+msgstr "`dir` を `Position` に変換できない場合。"
+
+#: ../../docstring 6168b44616d74685ab8d3b4f4f6d45a7 of
+#: proteindf_bridge.atomgroup.AtomGroup.sort_atoms:1
+msgid "Sorting mode for direct atoms."
+msgstr "直接の原子のソートモード。"
+
+#: ../../docstring 817986039bbd4c98a1d5338dc85268fe of
+#: proteindf_bridge.atomgroup.AtomGroup.sort_atoms:3
+msgid ""
+"Setting to ``\"nice\"`` enables natural (alphanumeric) sorting of atom "
+"keys (e.g. \"C1\", \"C2\", \"C10\" instead of alphabetical \"C1\", "
+"\"C10\", \"C2\") when accessing atoms. Setting to None maintains "
+"insertion order."
+msgstr ""
+"``\"nice\"`` に設定すると、原子へのアクセス時に原子キーの自然順 (英数字) ソート (例: アルファベット順の \"C1\", "
+"\"C10\", \"C2\" ではなく \"C1\", \"C2\", \"C10\") が有効になる。None "
+"に設定すると挿入順が維持される。"
+
+#: ../../docstring 397ac0429dad46ec877dfcabfb4f2a9c
+#: 7e35aae2faa64e34967f6a0425ceccb1 of
+#: proteindf_bridge.atomgroup.AtomGroup.sort_atoms:7
+#: proteindf_bridge.atomgroup.AtomGroup.sort_groups:7
+msgid "The sorting mode (``\"nice\"`` or None)."
+msgstr "ソートモード (``\"nice\"`` または None)。"
+
+#: ../../docstring 3927ff2eccdf4e71b2b9730108789df9 of
+#: proteindf_bridge.atomgroup.AtomGroup.sort_groups:1
+msgid "Sorting mode for direct child groups."
+msgstr "直接の子グループのソートモード。"
+
+#: ../../docstring 8898b3eb393640b7b9814816e0dcd57c of
+#: proteindf_bridge.atomgroup.AtomGroup.sort_groups:3
+msgid ""
+"Setting to ``\"nice\"`` enables natural (alphanumeric) sorting of group "
+"keys (e.g. \"res1\", \"res2\", \"res10\" instead of alphabetical "
+"\"res1\", \"res10\", \"res2\") when accessing child groups. Setting to "
+"None maintains insertion order."
+msgstr ""
+"``\"nice\"`` に設定すると、子グループへのアクセス時にグループキーの自然順 (英数字) ソート (例: アルファベット順の "
+"\"res1\", \"res10\", \"res2\" ではなく \"res1\", \"res2\", \"res10\") "
+"が有効になる。None に設定すると挿入順が維持される。"
+
+#: ../../docstring 5809fb3194494593b8d652ed09482cd9 of
+#: proteindf_bridge.atomgroup.AtomGroup.sum_of_atomic_number:1
+msgid ""
+"Returns the sum of atomic numbers of all atoms in this group and "
+"descendant groups."
+msgstr "このグループおよび子孫グループ内のすべての原子の原子番号の総和を返す。"
+
+#: ../../docstring c908b6bc77694c5bb44470257ad4fac3 of
+#: proteindf_bridge.atomgroup.AtomGroup.validate_schema:1
+msgid "Validates this group against the standard hierarchy schema."
+msgstr "標準階層スキーマに対してこのグループを検証する。"
+
+#: ../../docstring f09ee06e442d42d4b50d30a92569e32f of
+#: proteindf_bridge.atomgroup.AtomGroup.validate_schema:3
+msgid "A list of detected schema violations."
+msgstr "検出されたスキーマ違反のリスト。"
+
+#: ../../docstring 5018e1a21c88466a9b608aeced15c7b9 of
+#: proteindf_bridge.atomgroup.AtomGroup.weight:1
+msgid "Total molecular weight of all atoms in this group and descendant groups."
+msgstr "このグループおよび子孫グループ内のすべての原子の総分子量。"
+
+#: ../../docstring cf51e71be5a94d53a1ed69f84d47bde6 of
+#: proteindf_bridge.atomgroup.AtomGroup.weight:3
+msgid "Total molecular weight in atomic mass units (Da)."
+msgstr "統一原子質量単位 (Da) での総分子量。"
+

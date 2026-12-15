@@ -19,13 +19,14 @@
 # You should have received a copy of the GNU General Public License
 # along with ProteinDF.  If not, see <http://www.gnu.org/licenses/>.
 
-import os
-import struct
 import copy
 import math
+import logging
 import numpy
 
 from .vector import Vector
+
+logger = logging.getLogger(__name__)
 
 """
 Matrix (for general matrix) and SymmetricMatrix (for symmetric matrix) class
@@ -75,7 +76,7 @@ class Matrix(object):
                 self._data = numpy.array(args[0], float)
                 assert self._data.ndim == 2
             else:
-                raise
+                raise TypeError("Unsupported argument type for Matrix: {}".format(type(args[0])))
         elif size_of_args == 2:
             if isinstance(args[0], int) and isinstance(args[1], int):
                 rows = args[0]
@@ -83,7 +84,7 @@ class Matrix(object):
                 self._data = numpy.array([[0.0 for c in range(cols)] for r in range(rows)], float)
                 return
             else:
-                raise
+                raise TypeError("Matrix dimensions must be integers, got ({}, {})".format(type(args[0]), type(args[1])))
 
         if kwargs:
             rows = kwargs.get("row", 0)
@@ -100,9 +101,9 @@ class Matrix(object):
                             index += 1
                     return
                 else:
-                    raise
+                    raise ValueError("Data required for GE matrix initialization")
             else:
-                raise
+                raise ValueError("Unsupported matrix type: {}".format(matrix_type))
 
     def copy(self):
         answer = copy.deepcopy(self)
@@ -118,11 +119,11 @@ class Matrix(object):
                     v1 = self.get(r, c)
                     v2 = self.get(c, r)
                     if math.fabs(v1 - v2) > 1.0e-5:
-                        print("warning: %f(%d, %d) != %f(%d, %d)" % (v1, r, c, v2, c, r))
+                        logger.warning("warning: %f(%d, %d) != %f(%d, %d)", v1, r, c, v2, c, r)
                     answer.set(r, c, v1)
                 answer.set(r, r, self.get(r, r))
         else:
-            raise
+            raise TypeError("Cannot convert non-square Matrix to SymmetricMatrix")
 
         return answer
 
@@ -161,11 +162,9 @@ class Matrix(object):
     # --------------------------------------------------------------------------
     def get(self, row, col):
         if not ((0 <= row) and (row < self.rows)):
-            print("out of range in row: 0 <= {} < {}".format(row, self.rows))
-            raise
+            raise IndexError("out of range in row: 0 <= {} < {}".format(row, self.rows))
         if not ((0 <= col) and (col < self.cols)):
-            print("out of range in col: 0 <= {} < {}".format(col, self.cols))
-            raise
+            raise IndexError("out of range in col: 0 <= {} < {}".format(col, self.cols))
         return self._data[row, col]
 
     def set(self, row, col, value):
@@ -266,12 +265,23 @@ class Matrix(object):
         return raw
 
     def get_buffer(self):
-        # return buffer(self._data.tostring())
-        return self._data.tostring()
+        """Return the matrix data as raw bytes (float64, native byte order, row-major)."""
+        return self._data.tobytes()
 
     def set_buffer(self, b):
-        self._data = numpy.fromstring(b, dtype=float)
-        self._data.shape = (self.rows, self.cols)
+        """Set matrix data from a byte buffer (float64, native byte order, row-major).
+
+        Raises:
+            ValueError: If the buffer length does not match rows * cols * 8 bytes.
+        """
+        rows, cols = self.rows, self.cols
+        expected_len = rows * cols * 8
+        buf_len = memoryview(b).nbytes
+        if buf_len != expected_len:
+            raise ValueError(
+                f"Buffer length must be {expected_len} bytes, but got {buf_len} bytes"
+            )
+        self._data = numpy.frombuffer(b, dtype=float).copy().reshape((rows, cols))
 
     def get_ndarray(self):
         """
@@ -417,7 +427,7 @@ class SymmetricMatrix(Matrix):
                 self._data = copy.deepcopy(args[0])
                 assert self._data.ndim == 2
             else:
-                raise
+                raise TypeError("Unsupported argument type for SymmetricMatrix: {}".format(type(args[0])))
 
         if kwargs:
             rows = kwargs.get("row", 0)
@@ -435,7 +445,7 @@ class SymmetricMatrix(Matrix):
                             index += 1
                     return
                 else:
-                    raise
+                    raise ValueError("Data required for SP symmetric matrix initialization")
             elif matrix_type == "SY":
                 data = kwargs.get("data", None)
                 if data:
@@ -448,9 +458,9 @@ class SymmetricMatrix(Matrix):
                             index += 1
                     return
                 else:
-                    raise
+                    raise ValueError("Data required for SY symmetric matrix initialization")
             else:
-                raise
+                raise ValueError("Unsupported matrix type: {}".format(matrix_type))
 
     @property
     def dim(self):
@@ -485,6 +495,13 @@ class SymmetricMatrix(Matrix):
         if row < col:
             row, col = col, row
         Matrix.set(self, row, col, value)
+
+    def add(self, row, col, value):
+        row = int(row)
+        col = int(col)
+        if row < col:
+            row, col = col, row
+        Matrix.add(self, row, col, value)
 
     def eig(self):
         """
@@ -531,7 +548,7 @@ class SymmetricMatrix(Matrix):
 
         # setup data
         # 'U' form
-        data = [0.0 for x in range(dim * (dim + 1) / 2)]
+        data = [0.0 for x in range(dim * (dim + 1) // 2)]
         index = 0
         for r in range(dim):
             for c in range(r + 1):

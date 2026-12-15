@@ -19,11 +19,9 @@
 # You should have received a copy of the GNU General Public License
 # along with ProteinDF.  If not, see <http://www.gnu.org/licenses/>.
 
-import os
-import struct
 import copy
 import numpy
-from types import *
+import numbers
 
 
 class Vector(object):
@@ -53,28 +51,39 @@ class Vector(object):
     __header_struct_big_endian = ">i"
     __body_struct_little_endian = "<d"
     __body_struct_big_endian = ">d"
+    __array_priority__ = 100
 
-    def __init__(self, obj=[]):
+    def __init__(self, obj=None):
         """
-        初期化
+        Initialize.
 
-        内部変数self._dataはnumpy.array(float)型
+        The internal variable self._data is of type numpy.array(float).
         """
+        if obj is None:
+            obj = []
+
         if isinstance(obj, int):
             size = obj
             self._data = numpy.array([0.0 for x in range(size)])
         elif isinstance(obj, (list, numpy.ndarray)):
             self._data = numpy.array(obj)
         elif isinstance(obj, dict):
-            size = raw_data.get("size", 0)
-            buf = raw_data.get("data", None)
-            if buf != None:
-                self._data = numpy.array([0.0 for x in range(size)])
+            size = obj.get("size", 0)
+            buf = obj.get("data", None)
+            if buf is not None:
+                if len(buf) != size:
+                    raise ValueError(
+                        "Vector data length ({}) does not match size ({})".format(
+                            len(buf), size
+                        )
+                    )
+                self._data = numpy.array(buf, dtype=float)
+            else:
+                self._data = numpy.array([0.0 for _ in range(size)])
         elif isinstance(obj, Vector):
             self._data = copy.copy(obj._data)
         else:
-            print(type(obj))
-            raise TypeError
+            raise TypeError("Unsupported type for Vector: {}".format(type(obj)))
 
     # --------------------------------------------------------------------------
     @property
@@ -117,11 +126,21 @@ class Vector(object):
         return self._data.tolist()
 
     def get_buffer(self):
-        # return buffer(self._data.tostring())
-        return self._data.tostring()
+        """Return the vector data as raw bytes (float64, native byte order)."""
+        return self._data.tobytes()
 
     def set_buffer(self, buf):
-        self._data = numpy.fromstring(buf)
+        """Set vector data from a byte buffer (float64, native byte order).
+
+        Raises:
+            ValueError: If the buffer length is not a multiple of 8 bytes.
+        """
+        buf_len = memoryview(buf).nbytes
+        if buf_len % 8 != 0:
+            raise ValueError(
+                f"Buffer length must be a multiple of 8 bytes, but got {buf_len} bytes"
+            )
+        self._data = numpy.frombuffer(buf, dtype=float).copy()
 
     def get_ndarray(self):
         return copy.deepcopy(self._data)
@@ -190,31 +209,29 @@ class Vector(object):
         return self
 
     def __mul__(self, other):
-        answer = None
-        if isinstance(other, float):
+        if isinstance(other, numbers.Real) and not isinstance(other, bool):
             answer = Vector(self)
             answer *= other
+            return answer
         elif isinstance(other, Vector):
-            answer = float(self._data.dot(other._data))
+            return float(self._data.dot(other._data))
         else:
-            raise
-        return answer
+            return NotImplemented
 
     def __rmul__(self, other):
-        answer = None
-        if isinstance(other, float):
+        if isinstance(other, numbers.Real) and not isinstance(other, bool):
             answer = Vector(self)
             answer *= other
+            return answer
         else:
-            raise
-        return answer
+            return NotImplemented
 
     def __imul__(self, other):
-        if isinstance(other, float):
+        if isinstance(other, numbers.Real) and not isinstance(other, bool):
             self._data *= other
+            return self
         else:
-            raise
-        return self
+            return NotImplemented
 
     def __neg__(self):
         answer = Vector(self)

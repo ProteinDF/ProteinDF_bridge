@@ -17,11 +17,11 @@ class Neutralize(object):
     def neutralized(self):
         return self._neutral_obj
 
-    def _exempt_list(self):
-        ip = IonPair(self._model)
+    def _exempt_list(self, model):
+        ip = IonPair(model)
         ionpairs = ip.get_ion_pairs()
 
-        # 処理しやすいように並べ替え
+        # sort for easier processing
         exempt_list = []
         for (anion_path, cation_path, anion_type, cation_type) in ionpairs:
             (anion_chain_name, anion_res_name) = self._divide_path(anion_path)
@@ -31,12 +31,22 @@ class Neutralize(object):
 
         return exempt_list
 
+    def _divide_path(self, path):
+        parts = AtomGroup.divide_path(path)
+        if len(parts) >= 2:
+            return parts[-2], parts[-1]
+        elif len(parts) == 1:
+            return "", parts[0]
+        return "", ""
+
     def _neutralize(self, protein):
-        assert(isinstance(protein, AtomGroup))
+        if not isinstance(protein, AtomGroup):
+            raise TypeError("Expected AtomGroup, got {}".format(type(protein).__name__))
+        result = AtomGroup(protein)
         exempt_list = []  # self._exempt_list()
 
         modeling = Modeling()
-        for model_name, model in protein.groups():
+        for model_name, model in result.groups():
             logger.info("model: {}".format(model_name))
             for chain_name, chain in model.groups():
                 logger.info("chain: {}".format(chain_name))
@@ -97,7 +107,7 @@ class Neutralize(object):
                         logger.info("add ion for FAD({}): {}".format(resid, ag))
                         self._add_ions(res, ag)
 
-        return protein
+        return result
 
     def _add_ions(self, atomgroup, ions):
         assert isinstance(atomgroup, AtomGroup)

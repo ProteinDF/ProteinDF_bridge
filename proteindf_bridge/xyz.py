@@ -19,10 +19,7 @@
 # You should have received a copy of the GNU General Public License
 # along with ProteinDF.  If not, see <http://www.gnu.org/licenses/>.
 
-import sys
 import os
-import argparse
-import re
 
 from .error import BrInputError
 from .position import Position
@@ -45,7 +42,7 @@ class Xyz(object):
             if len(args) == 1:
                 rhs = args[0]
                 if isinstance(rhs, str):
-                    self.load(file_path)
+                    self.load(rhs)
                 elif isinstance(rhs, AtomGroup):
                     self.set_by_atomgroup(rhs)
                 else:

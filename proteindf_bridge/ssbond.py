@@ -1,10 +1,8 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-from .select import Select_Path
 from .atomgroup import AtomGroup
 from .atom import Atom
-from .biopdb import Pdb
 
 import logging
 logger = logging.getLogger(__name__)
@@ -13,7 +11,9 @@ logger = logging.getLogger(__name__)
 class SSBond(object):
     """ find disulfide bonds in protein models
 
-    >>> tmp_pdb = Pdb('./data/1hls.pdb')
+    >>> import os
+    >>> from proteindf_bridge import Pdb
+    >>> tmp_pdb = Pdb(os.path.join(os.path.dirname(__file__), 'data', '1hls.pdb'))
     >>> models = tmp_pdb.get_atomgroup()
     >>> model = models.get_group('model_1')
     >>> ssb = SSBond(model)
@@ -46,7 +46,7 @@ class SSBond(object):
                         SG = Atom(res.get_atom('SG'))
                         SGs.append((res.path, SG))
                     else:
-                        logger.warn('not found SG atom in {}'.format(res.path))
+                        logger.warning('not found SG atom in {}'.format(res.path))
         self._check_SGs(SGs)
         self._isChecked = True
 
@@ -65,7 +65,6 @@ class SSBond(object):
 
 
 if __name__ == "__main__":
-    from .biopdb import Pdb
 
     import doctest
     doctest.testmod()
