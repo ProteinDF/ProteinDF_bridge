@@ -7,6 +7,12 @@
 //! superposing shared heavy atoms onto idealized coordinates from the Chemical
 //! Component Dictionary (CCD). See `RUST_PORT_SPEC.md` §3.16 for full design details.
 //!
+//! Each hydrogen is placed by a superposition local to its parent heavy atom (the parent plus
+//! its bonded heavy atoms, widened to the second neighbours when needed), so bond lengths and
+//! local angles follow the CCD template even where the actual side-chain torsions or backbone
+//! dihedrals differ from the template conformer. When no local fit can be built, the
+//! whole-component fit is used.
+//!
 //! # Known Limitations
 //! - **Rotatable hydrogens**: Hydrogens on rotatable bonds (e.g. sidechain -OH, -SH, -NH3+)
 //!   adopt the idealized conformation defined in the CCD template directly without local
@@ -215,8 +221,9 @@ pub(crate) fn add_hydrogens_to_component_in_place_excluding(
     // Superposer::new validates non-collinearity / non-degeneracy
     let superposer = Superposer::new(&template_heavy_group, &actual_heavy_group)?;
 
-    // Build map of hydrogen -> parent heavy atom from template bonds
+    // Build map of hydrogen -> parent heavy atom, and heavy-atom adjacency, from template bonds
     let mut h_to_parent: HashMap<&str, &str> = HashMap::new();
+    let mut heavy_neighbors: HashMap<&str, Vec<&str>> = HashMap::new();
     for (a1, a2, _order) in &template.bonds {
         let is_h1 = template.get_atom(a1).is_some_and(|a| a.is_hydrogen());
         let is_h2 = template.get_atom(a2).is_some_and(|a| a.is_hydrogen());
@@ -224,8 +231,21 @@ pub(crate) fn add_hydrogens_to_component_in_place_excluding(
             h_to_parent.insert(a1.as_str(), a2.as_str());
         } else if is_h2 && !is_h1 {
             h_to_parent.insert(a2.as_str(), a1.as_str());
+        } else if !is_h1 && !is_h2 {
+            heavy_neighbors
+                .entry(a1.as_str())
+                .or_default()
+                .push(a2.as_str());
+            heavy_neighbors
+                .entry(a2.as_str())
+                .or_default()
+                .push(a1.as_str());
         }
     }
+
+    // Local superposers, one per parent heavy atom (shared by all hydrogens on that parent).
+    // `None` means no usable local anchor set exists; the global fit is used instead.
+    let mut local_superposers: HashMap<&str, Option<Superposer>> = HashMap::new();
 
     // Determine whether the template has a standard amino acid backbone (contains N, CA, and C).
     // In standard amino acids, free monomer CCD templates represent free amines (N with H and H2,
@@ -291,8 +311,27 @@ pub(crate) fn add_hydrogens_to_component_in_place_excluding(
             )
         })?;
 
+        // Place the hydrogen with a fit local to its parent heavy atom. A single rigid fit of the
+        // whole residue only reproduces the CCD ideal conformer; where the actual side-chain
+        // torsions or backbone dihedrals differ, the fit error piles up on the hydrogens far from
+        // the best-fit centre and the C-H/N-H/O-H bond length is no longer respected.
+        let local = local_superposers
+            .entry(parent_heavy)
+            .or_insert_with(|| {
+                build_local_superposer(
+                    parent_heavy,
+                    template,
+                    component,
+                    &heavy_neighbors,
+                    &distorted_atoms,
+                    options.fit_heavy_atoms,
+                )
+            })
+            .as_ref();
+        let active = local.unwrap_or(&superposer);
+
         // Transform position using Superposer::transform_position
-        let pos = superposer.transform_position(&Position::new(ix, iy, iz))?;
+        let pos = active.transform_position(&Position::new(ix, iy, iz))?;
 
         let mut h_atom = Atom::new_with_pos(&ccd_atom.element, pos)?;
         h_atom.name = ccd_atom.name.clone();
@@ -317,6 +356,67 @@ pub(crate) fn add_hydrogens_to_component_in_place_excluding(
         removed_hydrogens: 0,
         removed_atom_names: Vec::new(),
     })
+}
+
+/// Builds a superposer from the template to the component using only the heavy atoms around
+/// `parent`: the parent itself and its bonded heavy neighbours, extended to the second
+/// neighbours when fewer than [`MIN_SUPERPOSE_HEAVY_ATOMS`] usable points (or a collinear set)
+/// are found. Returns `None` when no usable local set exists.
+fn build_local_superposer(
+    parent: &str,
+    template: &CcdBondTemplate,
+    component: &AtomGroup,
+    heavy_neighbors: &HashMap<&str, Vec<&str>>,
+    distorted_atoms: &HashSet<String>,
+    fit_heavy_atoms: Option<&[&str]>,
+) -> Option<Superposer> {
+    let usable = |name: &str| -> bool {
+        !distorted_atoms.contains(name)
+            && fit_heavy_atoms.is_none_or(|allowed| allowed.contains(&name))
+            && component_has_atom(component, name)
+            && template
+                .get_atom(name)
+                .is_some_and(|a| !a.is_hydrogen() && a.ideal_xyz.is_some())
+    };
+
+    let mut ring: Vec<&str> = vec![parent];
+    let mut visited: HashSet<&str> = HashSet::from([parent]);
+    let mut anchors: Vec<&str> = Vec::new();
+
+    // Shell 0 (the parent) and shell 1 (its bonded heavy atoms), then shell 2 as needed.
+    for shell in 0..=2 {
+        if shell > 0 {
+            let mut next: Vec<&str> = Vec::new();
+            for atom in &ring {
+                for &nb in heavy_neighbors.get(atom).into_iter().flatten() {
+                    if visited.insert(nb) {
+                        next.push(nb);
+                    }
+                }
+            }
+            ring = next;
+        }
+        anchors.extend(ring.iter().copied().filter(|n| usable(n)));
+
+        if shell == 0 || anchors.len() < MIN_SUPERPOSE_HEAVY_ATOMS {
+            continue;
+        }
+        let mut template_group = AtomGroup::new();
+        let mut actual_group = AtomGroup::new();
+        for &name in &anchors {
+            let ccd_atom = template.get_atom(name)?;
+            let (ix, iy, iz) = ccd_atom.ideal_xyz?;
+            let mut ref_atom =
+                Atom::new_with_pos(&ccd_atom.element, Position::new(ix, iy, iz)).ok()?;
+            ref_atom.name = name.to_string();
+            template_group.set_atom(name, ref_atom);
+            actual_group.set_atom(name, find_component_atom(component, name)?);
+        }
+        if let Ok(superposer) = Superposer::new(&template_group, &actual_group) {
+            return Some(superposer);
+        }
+    }
+    None
 }
 
 /// Detects heavy atoms in the template whose idealized conformation is distorted

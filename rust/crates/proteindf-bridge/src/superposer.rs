@@ -227,6 +227,10 @@ impl Superposer {
     /// making an absolute threshold robust across any realistic molecular point set size.
     pub const COLLINEARITY_TOLERANCE_ANGSTROM: f64 = 1e-4;
 
+    /// A row of the Kabsch `b` matrix whose squared norm is below this fraction of the largest
+    /// one is treated as zero (rank-deficient covariance, i.e. a coplanar point set).
+    const RANK_DEFICIENCY_RELATIVE_TOLERANCE: f64 = 1e-9;
+
     /// Checks whether a set of centroid-shifted positions is degenerate (all points at origin)
     /// or collinear (all points lie on a single line passing through the centroid).
     ///
@@ -309,7 +313,8 @@ impl Superposer {
         let a = Self::make_right_handed(&eigvec)?;
 
         let mut b = Matrix::new(3, 3);
-        for i in 0..3 {
+        let mut norm_sq = [0.0_f64; 3];
+        for (i, slot) in norm_sq.iter_mut().enumerate() {
             for j in 0..3 {
                 for k in 0..3 {
                     let v = r.get(j, k)? * a.get(i, k)?;
@@ -317,13 +322,41 @@ impl Superposer {
                 }
             }
 
-            // Normalize row b[i]
+            // Squared norm of row b[i] (equals the i-th eigenvalue of R^T R).
             let mut w = 0.0;
             for j in 0..3 {
                 let v = b.get(i, j)?;
                 w += v * v;
             }
+            *slot = w;
+        }
 
+        // For coplanar point sets (e.g. exactly three points) R has rank 2, so one row of b is
+        // numerically zero. Normalizing that row would amplify round-off into a random direction
+        // and make the result a non-orthogonal "rotation". Rebuild such a row as the cross
+        // product of the other two (the standard Kabsch treatment), which keeps R a proper rotation.
+        let max_w = norm_sq.iter().cloned().fold(0.0_f64, f64::max);
+        let degenerate: Vec<usize> = (0..3)
+            .filter(|&i| norm_sq[i] <= Self::RANK_DEFICIENCY_RELATIVE_TOLERANCE * max_w)
+            .collect();
+        if degenerate.len() == 1 {
+            let i = degenerate[0];
+            let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+            let mut vj = Vector::new(3);
+            let mut vk = Vector::new(3);
+            for c in 0..3 {
+                vj.set(c, b.get(j, c)? / norm_sq[j].sqrt());
+                vk.set(c, b.get(k, c)? / norm_sq[k].sqrt());
+            }
+            let cross = Self::calc_vector_product(&vj, &vk)?;
+            for c in 0..3 {
+                b.set(i, c, cross.get(c)?);
+            }
+            norm_sq[i] = 1.0;
+        }
+
+        // Normalize rows of b
+        for (i, &w) in norm_sq.iter().enumerate() {
             if w > 0.0 {
                 let t = (1.0 / w).sqrt();
                 for j in 0..3 {
