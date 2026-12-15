@@ -216,3 +216,96 @@ fn test_superposer_collinear_tolerance_constant() {
     let err_msg = res.err().unwrap().to_string();
     assert!(err_msg.contains("collinear or degenerate"));
 }
+
+/// Rotates `p` by `angle` radians around the (unit) `axis` (Rodrigues' formula).
+fn rotate_about_axis(p: [f64; 3], axis: [f64; 3], angle: f64) -> [f64; 3] {
+    let n = (axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]).sqrt();
+    let k = [axis[0] / n, axis[1] / n, axis[2] / n];
+    let (s, c) = angle.sin_cos();
+    let dot = k[0] * p[0] + k[1] * p[1] + k[2] * p[2];
+    let cross = [
+        k[1] * p[2] - k[2] * p[1],
+        k[2] * p[0] - k[0] * p[2],
+        k[0] * p[1] - k[1] * p[0],
+    ];
+    [
+        p[0] * c + cross[0] * s + k[0] * dot * (1.0 - c),
+        p[1] * c + cross[1] * s + k[1] * dot * (1.0 - c),
+        p[2] * c + cross[2] * s + k[2] * dot * (1.0 - c),
+    ]
+}
+
+/// Three points are always coplanar, so the covariance matrix has rank 2. The fit must still be
+/// a proper rigid rotation: a point *outside* the plane has to keep its distance to the fitted
+/// points (this used to come out wrong because the null direction was normalized from noise).
+#[test]
+fn test_superposer_three_coplanar_points_is_proper_rotation() {
+    let triangle = [[0.0, 0.0, 0.0], [1.52, 0.0, 0.0], [2.2, 1.33, 0.0]];
+    // A point above the plane (like a hydrogen on a tetrahedral carbon).
+    let probe = [0.6, 0.9, 0.95];
+
+    let cases = [
+        ([1.0, 2.0, 3.0], 1.1),
+        ([0.0, 0.0, 1.0], 2.6),
+        ([1.0, 0.0, 0.0], -0.7),
+        ([-2.0, 1.0, 0.5], 3.0),
+        ([0.3, -1.0, 2.0], 0.05),
+    ];
+    let shift = [5.0, -3.0, 7.5];
+
+    for (axis, angle) in cases {
+        let mut ag1 = AtomGroup::new();
+        let mut ag2 = AtomGroup::new();
+        for (i, p) in triangle.iter().enumerate() {
+            let name = format!("P{i}");
+            ag1.set_atom(&name, make_atom(&name, Position::new(p[0], p[1], p[2])));
+            let q = rotate_about_axis(*p, axis, angle);
+            ag2.set_atom(
+                &name,
+                make_atom(
+                    &name,
+                    Position::new(q[0] + shift[0], q[1] + shift[1], q[2] + shift[2]),
+                ),
+            );
+        }
+
+        let sp = Superposer::new(&ag1, &ag2).unwrap();
+        assert!(
+            sp.rmsd() < 1e-8,
+            "axis {axis:?} angle {angle}: rmsd {}",
+            sp.rmsd()
+        );
+
+        // The rotation matrix must be orthogonal with determinant +1.
+        let rot = sp.rotation_mat();
+        let m = |r: usize, c: usize| rot.get(r, c).unwrap();
+        for i in 0..3 {
+            for j in 0..3 {
+                let dot: f64 = (0..3).map(|k| m(i, k) * m(j, k)).sum();
+                let expected = if i == j { 1.0 } else { 0.0 };
+                assert!(
+                    (dot - expected).abs() < 1e-8,
+                    "axis {axis:?} angle {angle}: R*R^T[{i}][{j}] = {dot}"
+                );
+            }
+        }
+        let det = m(0, 0) * (m(1, 1) * m(2, 2) - m(1, 2) * m(2, 1))
+            - m(0, 1) * (m(1, 0) * m(2, 2) - m(1, 2) * m(2, 0))
+            + m(0, 2) * (m(1, 0) * m(2, 1) - m(1, 1) * m(2, 0));
+        assert!(
+            (det - 1.0).abs() < 1e-8,
+            "axis {axis:?} angle {angle}: det {det}"
+        );
+
+        // The out-of-plane probe must land exactly where the true rotation puts it.
+        let q = rotate_about_axis(probe, axis, angle);
+        let expected = Position::new(q[0] + shift[0], q[1] + shift[1], q[2] + shift[2]);
+        let got = sp
+            .transform_position(&Position::new(probe[0], probe[1], probe[2]))
+            .unwrap();
+        assert!(
+            got.distance_from(&expected) < 1e-6,
+            "axis {axis:?} angle {angle}: probe moved to {got:?}, expected {expected:?}"
+        );
+    }
+}
