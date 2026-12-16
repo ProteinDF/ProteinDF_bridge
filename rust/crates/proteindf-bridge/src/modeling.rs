@@ -272,10 +272,14 @@ impl Modeling {
             } else {
                 res1.get_atom("CD").cloned()
             };
+            // `CD` stands in for the missing amide hydrogen only in proline. In other residues
+            // (GLN, GLU, LYS, ARG, ...) it is a far side-chain atom and would distort the fit.
             let res2_h = if let Some(h) = res2.get_atom("H") {
                 Some(h.clone())
-            } else {
+            } else if res2.name == "PRO" {
                 res2.get_atom("CD").cloned()
+            } else {
+                None
             };
             if let (Some(h1), Some(h2)) = (res1_h, res2_h) {
                 ans_res1.set_atom("H", h1);

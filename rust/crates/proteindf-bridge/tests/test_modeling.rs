@@ -527,3 +527,69 @@ fn test_add_methyl_and_capping_non_axis_aligned_geometry() {
         );
     }
 }
+
+/// The proline fallback (`CD` standing in for the missing amide `H`) must not apply to other
+/// residues: in GLN, GLU, LYS and ARG the `CD` is a far side-chain atom, and pairing it with the
+/// reference `H` used to distort the fit and pull the caps away from the residue.
+#[test]
+fn test_cap_matching_uses_cd_only_for_proline() {
+    let m = Modeling::new().unwrap();
+    let path = test_data_dir().join("ACE_ALA_NME_trans1.brd");
+    let ag = load_atomgroup(&path).unwrap();
+    let ala = ag.get_group("2").unwrap();
+
+    let h = ala.get_atom("H").unwrap().xyz;
+    let key_of = |res: &AtomGroup, name: &str| {
+        res.atoms()
+            .find(|(_, a)| a.name == name)
+            .map(|(k, _)| k.clone())
+            .unwrap()
+    };
+
+    // Heavy atoms only (as in an X-ray structure): no `HA`, so fewer than six atoms match and
+    // the amide-hydrogen fallback comes into play.
+    let mut with_h = ala.clone();
+    with_h.remove_atom(&key_of(ala, "HA"));
+    let mut base = with_h.clone();
+    base.remove_atom(&key_of(&with_h, "H"));
+
+    let caps = |res: &AtomGroup| {
+        let ace = m.get_ACE(res, None).unwrap();
+        let nme = m.get_NME(res, None).unwrap();
+        let mut v: Vec<(String, Position)> = ace
+            .atoms()
+            .chain(nme.atoms())
+            .map(|(k, a)| (k.clone(), a.xyz))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    let max_diff = |a: &[(String, Position)], b: &[(String, Position)]| {
+        assert_eq!(a.len(), b.len());
+        a.iter()
+            .zip(b)
+            .map(|(x, y)| x.1.distance_from(&y.1))
+            .fold(0.0_f64, f64::max)
+    };
+
+    let reference = caps(&with_h);
+    let without_h = caps(&base);
+
+    // LYS-like: a far `CD` must be ignored, so the result equals "no H, no CD".
+    let mut lys = base.clone();
+    lys.name = "LYS".to_string();
+    lys.set_atom("CD", make_atom("CD", "C", Position::new(9.0, -7.0, 6.0)));
+    assert!(max_diff(&caps(&lys), &without_h) < 1e-9);
+
+    // PRO-like: `CD` at the position of the amide H must act as that H.
+    let mut pro = base.clone();
+    pro.name = "PRO".to_string();
+    pro.set_atom("CD", make_atom("CD", "C", h));
+    assert!(max_diff(&caps(&pro), &reference) < 1e-9);
+
+    // ... and a PRO `CD` elsewhere is really used (the result moves).
+    let mut pro_far = base.clone();
+    pro_far.name = "PRO".to_string();
+    pro_far.set_atom("CD", make_atom("CD", "C", Position::new(9.0, -7.0, 6.0)));
+    assert!(max_diff(&caps(&pro_far), &without_h) > 0.1);
+}
