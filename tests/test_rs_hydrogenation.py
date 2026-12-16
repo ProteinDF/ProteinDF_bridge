@@ -82,12 +82,12 @@ class TestRsHydrogenation(unittest.TestCase):
           test_orchestrator.rs::test_hydrogenate_1hls_full_structure (lines 45-119)
 
         Baseline criteria verified from Rust tests:
-          1. 1hls.pdb natively has 379 hydrogens (lacking terminal HE2/HD1/etc in 15 residues).
-          2. add_missing_hydrogens() adds exactly 15 missing hydrogens (394 - 379 = 15).
-          3. Total added = 15, total removed = 0.
-          4. 15 residues modified (e.g. GLU A4 receives HE2).
-          5. Final total hydrogen count across all 51 residues = 394.
-          6. Saving to mmCIF and reloading retains exact hydrogen count (test_mmcif_writer.rs line 306) matching the 394 hydrogens baseline (test_orchestrator.rs line 142) and all atoms.
+          1. 1hls.pdb natively has 379 hydrogens (lacking e.g. GLU A4 HE2 and some terminal hydrogens).
+          2. add_missing_hydrogens() adds exactly 4 missing hydrogens (383 - 379 = 4): the default has charged
+             termini (no HXT) and no HG on the disulfide-bonded Cys, 8 fewer than the former default.
+          3. Total added = 4, total removed = 0; 4 residues modified (e.g. GLU A4 receives HE2).
+          4. Final total hydrogen count across all 51 residues = 383.
+          5. Saving to mmCIF and reloading retains exact hydrogen count (test_mmcif_writer.rs) matching the 383 hydrogens baseline (test_orchestrator.rs) and all atoms.
         """
         structure = self._load_1hls()
 
@@ -106,22 +106,22 @@ class TestRsHydrogenation(unittest.TestCase):
         report = structure.add_missing_hydrogens()
 
         # Verify report values against test_orchestrator.rs lines 136-143
-        self.assertEqual(report.total_added_hydrogens, 12)
+        self.assertEqual(report.total_added_hydrogens, 4)
         self.assertEqual(report.total_removed_hydrogens, 0)
         self.assertEqual(
             report.hydrogenated_residues,
-            12,
-            "12 residues were missing 1 hydrogen each in 1hls.pdb natively",
+            4,
+            "4 residues were missing hydrogens in 1hls.pdb natively",
         )
         self.assertEqual(len(report.skipped_residues), 0)
         self.assertEqual(len(report.step_errors), 0)
 
-        # Final structure hydrogen count = 391
+        # Final structure hydrogen count = 383
         final_h = count_all_hydrogens(structure)
         self.assertEqual(
             final_h,
-            391,
-            "1hls must have 391 total hydrogens after hydrogenation (test_orchestrator.rs line 142)",
+            383,
+            "1hls must have 383 total hydrogens after hydrogenation (test_orchestrator.rs line 142)",
         )
 
         # Verify residue addition: GLU A4 received HE2
@@ -138,7 +138,7 @@ class TestRsHydrogenation(unittest.TestCase):
         reloaded_struct = reloaded_cif.get_structure_atomgroup()
 
         reloaded_h = count_all_hydrogens(reloaded_struct)
-        # 391 total hydrogens baseline from test_orchestrator.rs line 142;
+        # 383 total hydrogens baseline from test_orchestrator.rs line 142;
         # roundtrip equality between saved and reloaded structure verified per test_mmcif_writer.rs line 306
         self.assertEqual(
             reloaded_h,
@@ -147,8 +147,8 @@ class TestRsHydrogenation(unittest.TestCase):
         )
         self.assertEqual(
             reloaded_h,
-            391,
-            "Total hydrogens must match 391 baseline from test_orchestrator.rs line 142",
+            383,
+            "Total hydrogens must match 383 baseline from test_orchestrator.rs line 142",
         )
         self.assertEqual(
             reloaded_struct.get_number_of_all_atoms(),
@@ -509,10 +509,10 @@ class TestRsHydrogenation(unittest.TestCase):
 
         # Hydrogenate the subtree copy
         sub_rep = model_copy.add_missing_hydrogens()
-        self.assertEqual(sub_rep.total_added_hydrogens, 12)
+        self.assertEqual(sub_rep.total_added_hydrogens, 4)
 
-        # Subtree copy now has 391 hydrogens
-        self.assertEqual(count_all_hydrogens(model_copy), 391)
+        # Subtree copy now has 383 hydrogens
+        self.assertEqual(count_all_hydrogens(model_copy), 383)
 
         # Original parent tree must remain unchanged at 379 hydrogens
         self.assertEqual(
@@ -530,43 +530,86 @@ class TestRsHydrogenation(unittest.TestCase):
 
         db = rs_br.CcdTemplateDb.builtin()
         report = structure.add_missing_hydrogens(db=db)
-        self.assertEqual(report.total_added_hydrogens, 12)
-        self.assertEqual(count_all_hydrogens(structure), 391)
+        self.assertEqual(report.total_added_hydrogens, 4)
+        self.assertEqual(count_all_hydrogens(structure), 383)
 
     def test_add_missing_hydrogens_his_mode(self):
         """
         Test histidine protonation handling in add_missing_hydrogens:
-        1. Default mode ('auto') results in 391 hydrogens for 1hls.
-        2. Explicit 'hip' mode results in 394 hydrogens for 1hls.
-        3. Explicit 'auto' mode results in 391 hydrogens for 1hls.
+        1. Default mode ('auto') results in 383 hydrogens for 1hls.
+        2. Explicit 'hip' mode results in 386 hydrogens for 1hls.
+        3. Explicit 'auto' mode results in 383 hydrogens for 1hls.
         4. Invalid mode (e.g. 'none') raises ValueError.
         """
-        # 1. Default mode: 391 hydrogens
+        # 1. Default mode: 383 hydrogens
         structure_default = self._load_1hls()
         structure_default.setup()
         report_default = structure_default.add_missing_hydrogens()
-        self.assertEqual(report_default.total_added_hydrogens, 12)
-        self.assertEqual(count_all_hydrogens(structure_default), 391)
+        self.assertEqual(report_default.total_added_hydrogens, 4)
+        self.assertEqual(count_all_hydrogens(structure_default), 383)
 
-        # 2. Explicit 'hip' mode: 394 hydrogens
+        # 2. Explicit 'hip' mode: 386 hydrogens
         structure_hip = self._load_1hls()
         structure_hip.setup()
         report_hip = structure_hip.add_missing_hydrogens(his="hip")
-        self.assertEqual(report_hip.total_added_hydrogens, 15)
-        self.assertEqual(count_all_hydrogens(structure_hip), 394)
+        self.assertEqual(report_hip.total_added_hydrogens, 7)
+        self.assertEqual(count_all_hydrogens(structure_hip), 386)
 
-        # 3. Explicit 'auto' mode: 391 hydrogens
+        # 3. Explicit 'auto' mode: 383 hydrogens
         structure_auto = self._load_1hls()
         structure_auto.setup()
         report_auto = structure_auto.add_missing_hydrogens(his="auto")
-        self.assertEqual(report_auto.total_added_hydrogens, 12)
-        self.assertEqual(count_all_hydrogens(structure_auto), 391)
+        self.assertEqual(report_auto.total_added_hydrogens, 4)
+        self.assertEqual(count_all_hydrogens(structure_auto), 383)
 
         # 4. Invalid mode raises ValueError
         structure_invalid = self._load_1hls()
         structure_invalid.setup()
         with self.assertRaises(ValueError):
             structure_invalid.add_missing_hydrogens(his="none")
+
+    def _load_oxytocin_model(self) -> rs_br.AtomGroup:
+        """2MGO (oxytocin, Cys1-Cys6 disulfide) model 1 with every hydrogen removed."""
+        pdb = rs_br.Pdb()
+        pdb.load(os.path.join(DATA_DIR, "2MGO.pdb"))
+        model = pdb.get_atomgroup().get_group("model_1")
+
+        def strip(group):
+            for key in [k for k, a in group.atoms() if a.atomic_number == 1]:
+                group.remove_atom(key)
+            for _key, sub in group.groups():
+                strip(sub)
+
+        strip(model)
+        return model
+
+    def _residue_hydrogens(self, model: rs_br.AtomGroup, key: str) -> set:
+        res = model.get_group("A").get_group(key)
+        return {a.name for _k, a in res.atoms() if a.atomic_number == 1}
+
+    def test_add_missing_hydrogens_termini_and_disulfide(self):
+        """AmberTools-compatible output: no HG on a disulfide SG, charged termini by default."""
+        # Default (charged): NH3+ / COO-, and no HG on Cys1/Cys6 (SSBOND, SG-SG 2.04 A).
+        model = self._load_oxytocin_model()
+        model.add_missing_hydrogens()
+        self.assertNotIn("HG", self._residue_hydrogens(model, "1"))
+        self.assertNotIn("HG", self._residue_hydrogens(model, "6"))
+        self.assertTrue({"H1", "H2", "H3"} <= self._residue_hydrogens(model, "1"))
+        self.assertNotIn("HXT", self._residue_hydrogens(model, "9"))
+
+        # Neutral: NH2 / COOH
+        model = self._load_oxytocin_model()
+        model.add_missing_hydrogens(termini="neutral")
+        nterm = self._residue_hydrogens(model, "1")
+        self.assertTrue({"H1", "H2"} <= nterm)
+        self.assertNotIn("H3", nterm)
+        self.assertIn("HXT", self._residue_hydrogens(model, "9"))
+        self.assertNotIn("HG", self._residue_hydrogens(model, "6"))
+
+        # Unsupported value
+        model = self._load_oxytocin_model()
+        with self.assertRaises(ValueError):
+            model.add_missing_hydrogens(termini="zwitterion")
 
 
 if __name__ == "__main__":

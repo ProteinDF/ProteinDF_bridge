@@ -41,7 +41,8 @@ pub use atom::Atom;
 pub use atom_group::{AtomGroup, BondRecord, SchemaViolation, Selector};
 pub use backbone_hydrogen::{
     add_backbone_hydrogens_to_residue, add_backbone_hydrogens_to_residue_in_place,
-    build_backbone_amide_hydrogen, build_nterm_hydrogens, STANDARD_AMIDE_NH_BOND_LENGTH,
+    add_backbone_hydrogens_to_residue_in_place_with_nterm, build_backbone_amide_hydrogen,
+    build_nterm_hydrogens, build_nterm_hydrogens_with, STANDARD_AMIDE_NH_BOND_LENGTH,
     STANDARD_NTERM_NH_BOND_LENGTH,
 };
 pub use bond::Bond;
@@ -89,8 +90,8 @@ pub use missing_atoms::{
 pub use modeling::Modeling;
 pub use neutralize::Neutralize;
 pub use orchestrator::{
-    hydrogenate_atomgroup, hydrogenate_atomgroup_with_his, OverallHydrogenationReport,
-    DEFAULT_HIS_MODE,
+    hydrogenate_atomgroup, hydrogenate_atomgroup_with_his, hydrogenate_atomgroup_with_options,
+    OverallHydrogenationReport, TerminiMode, DEFAULT_HIS_MODE, DEFAULT_TERMINI_MODE,
 };
 pub use periodic_table::PeriodicTable;
 pub use position::{dihedral_angle, Position};
