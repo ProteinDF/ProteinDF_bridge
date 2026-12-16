@@ -256,7 +256,9 @@ class Modeling:
                 res1_H = res1["CD"]
             if res2.has_atom("H"):
                 res2_H = res2["H"]
-            elif res2.has_atom("CD"):
+            elif res2.name == "PRO" and res2.has_atom("CD"):
+                # CD stands in for the amide hydrogen only in proline; in GLN, GLU, LYS,
+                # ARG, ... it is a far side-chain atom that would distort the fit.
                 res2_H = res2["CD"]
             if (res1_H is not None) and (res2_H is not None):
                 ans_res1.set_atom("H", res1_H)
