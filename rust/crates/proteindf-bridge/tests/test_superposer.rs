@@ -309,3 +309,62 @@ fn test_superposer_three_coplanar_points_is_proper_rotation() {
         );
     }
 }
+
+/// Four or more points that lie exactly in one plane (a hydroxyphenyl-like ring, as in Tyr)
+/// also give a rank-2 covariance. The fit must stay a proper rotation and move an
+/// out-of-plane point to the right place.
+#[test]
+fn test_superposer_many_coplanar_points_is_proper_rotation() {
+    let ring = [
+        [1.40, 0.00, 0.0],
+        [0.70, 1.21, 0.0],
+        [-0.70, 1.21, 0.0],
+        [-1.40, 0.00, 0.0],
+        [-0.70, -1.21, 0.0],
+        [0.70, -1.21, 0.0],
+        [2.76, 0.00, 0.0], // the hydroxyl O, still in the ring plane
+    ];
+    let probe = [2.9, 0.3, 0.9];
+    let shift = [-4.0, 2.5, 6.0];
+
+    for (axis, angle) in [
+        ([1.0, 2.0, 3.0], 1.1),
+        ([0.0, 1.0, 0.0], 2.9),
+        ([1.0, 1.0, 0.0], -0.4),
+    ] {
+        let mut ag1 = AtomGroup::new();
+        let mut ag2 = AtomGroup::new();
+        for (i, p) in ring.iter().enumerate() {
+            let name = format!("R{i}");
+            ag1.set_atom(&name, make_atom(&name, Position::new(p[0], p[1], p[2])));
+            let q = rotate_about_axis(*p, axis, angle);
+            ag2.set_atom(
+                &name,
+                make_atom(
+                    &name,
+                    Position::new(q[0] + shift[0], q[1] + shift[1], q[2] + shift[2]),
+                ),
+            );
+        }
+
+        let sp = Superposer::new(&ag1, &ag2).unwrap();
+        assert!(sp.rmsd() < 1e-8, "axis {axis:?}: rmsd {}", sp.rmsd());
+
+        let rot = sp.rotation_mat();
+        let m = |r: usize, c: usize| rot.get(r, c).unwrap();
+        let det = m(0, 0) * (m(1, 1) * m(2, 2) - m(1, 2) * m(2, 1))
+            - m(0, 1) * (m(1, 0) * m(2, 2) - m(1, 2) * m(2, 0))
+            + m(0, 2) * (m(1, 0) * m(2, 1) - m(1, 1) * m(2, 0));
+        assert!((det - 1.0).abs() < 1e-8, "axis {axis:?}: det {det}");
+
+        let q = rotate_about_axis(probe, axis, angle);
+        let expected = Position::new(q[0] + shift[0], q[1] + shift[1], q[2] + shift[2]);
+        let got = sp
+            .transform_position(&Position::new(probe[0], probe[1], probe[2]))
+            .unwrap();
+        assert!(
+            got.distance_from(&expected) < 1e-6,
+            "axis {axis:?}: probe moved to {got:?}, expected {expected:?}"
+        );
+    }
+}
