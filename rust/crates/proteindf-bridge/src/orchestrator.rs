@@ -15,10 +15,10 @@
 //!
 //! See `RUST_PORT_SPEC.md` §3.16 for full design details and literature sources.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::atom_group::AtomGroup;
-use crate::backbone_hydrogen::add_backbone_hydrogens_to_residue_in_place;
+use crate::backbone_hydrogen::add_backbone_hydrogens_to_residue_in_place_with_nterm;
 use crate::brd::sort_nicely;
 use crate::ccd_templates::CcdTemplateDb;
 use crate::error::{BridgeError, Result};
@@ -26,9 +26,92 @@ use crate::his_state::{his_states, is_histidine_comp_id, HisState, HisStateOptio
 use crate::hydrogenation::{
     add_hydrogens_to_component_in_place_excluding, HydrogenationOptions, HydrogenationReport,
 };
+use crate::ssbond::SSBond;
 
 /// Default histidine protonation mode (`"auto"`).
 pub const DEFAULT_HIS_MODE: &str = "auto";
+
+/// Default protonation of the chain termini (`"charged"`).
+pub const DEFAULT_TERMINI_MODE: &str = "charged";
+
+/// Protonation of the polypeptide termini.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TerminiMode {
+    /// N-terminus `NH3+` (`H1`-`H3`; proline `H1`, `H2`) and C-terminus carboxylate `COO-`
+    /// (no `HXT`). This is the zwitterionic form used by Amber (`NXXX`/`CXXX` residues).
+    Charged,
+    /// N-terminus `NH2` (`H1`, `H2`; proline `H1`) and C-terminus carboxylic acid `COOH`
+    /// (`HXT` on `OXT`).
+    Neutral,
+}
+
+impl TerminiMode {
+    /// Parses `"charged"` or `"neutral"`.
+    ///
+    /// # Errors
+    /// Returns [`BridgeError::ValueError`] for any other value.
+    pub fn parse(s: &str) -> Result<Self> {
+        match s {
+            "charged" => Ok(Self::Charged),
+            "neutral" => Ok(Self::Neutral),
+            other => Err(BridgeError::value_error(
+                "termini",
+                format!("unsupported termini mode '{other}'; expected 'charged' or 'neutral'"),
+            )),
+        }
+    }
+}
+
+/// Per-run settings shared by every residue during a structure traversal.
+#[derive(Debug, Clone)]
+pub(crate) struct HydrogenationContext {
+    pub(crate) his_mode: HisHydrogenationMode,
+    pub(crate) termini: TerminiMode,
+    /// Paths of cysteine residues whose `SG` forms a disulfide bond (these get no `HG`).
+    pub(crate) disulfide_residues: HashSet<String>,
+}
+
+/// Collects the paths of cysteine residues whose `SG` atoms are within disulfide bonding
+/// distance ([`SSBond::SS_BOND_MAX_LENGTH`]) of another cysteine `SG` in the same model.
+///
+/// Residues are grouped by the first component of their path, i.e. the model when the
+/// structure has one, so equal chain/residue labels in different models never pair up.
+fn collect_disulfide_residues(group: &AtomGroup) -> HashSet<String> {
+    fn gather(group: &AtomGroup, out: &mut Vec<(String, String, crate::position::Position)>) {
+        if group.get_number_of_groups() == 0 {
+            if (group.name == "CYS" || group.name == "CYX") && group.has_atom("SG") {
+                if let Some(sg) = group.get_atom("SG") {
+                    let path = group.path().to_string();
+                    let model = path
+                        .trim_start_matches('/')
+                        .split('/')
+                        .next()
+                        .unwrap_or("")
+                        .to_string();
+                    out.push((model, path, sg.xyz));
+                }
+            }
+            return;
+        }
+        for (_, child) in group.groups() {
+            gather(child, out);
+        }
+    }
+
+    let mut sgs = Vec::new();
+    gather(group, &mut sgs);
+
+    let mut paired = HashSet::new();
+    for (i, (model1, path1, xyz1)) in sgs.iter().enumerate() {
+        for (model2, path2, xyz2) in sgs.iter().skip(i + 1) {
+            if model1 == model2 && xyz1.distance_from(xyz2) < SSBond::SS_BOND_MAX_LENGTH {
+                paired.insert(path1.clone());
+                paired.insert(path2.clone());
+            }
+        }
+    }
+    paired
+}
 
 /// Histidine ring-nitrogen hydrogenation mode during structure traversal.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -137,9 +220,10 @@ fn hydrogenate_single_residue(
     residue: &mut AtomGroup,
     prev_residue: Option<&AtomGroup>,
     db: &CcdTemplateDb,
-    his_mode: &HisHydrogenationMode,
+    ctx: &HydrogenationContext,
     report: &mut OverallHydrogenationReport,
 ) -> Result<()> {
+    let his_mode = &ctx.his_mode;
     let res_path = residue.path().to_string();
     let is_aa = is_amino_acid_component(residue);
     let is_his = is_histidine_comp_id(&residue.name);
@@ -165,6 +249,18 @@ fn hydrogenate_single_residue(
         &[]
     };
 
+    // Hydrogens that must not be added, whatever the template says:
+    // - histidine ring hydrogens that do not match the chosen state;
+    // - `HG` of a cysteine whose `SG` forms a disulfide bond (Amber `CYX` has no `HG`);
+    // - the carboxylic acid hydrogen `HXT` when the C-terminus is the charged carboxylate.
+    let mut excluded_hydrogens: Vec<&str> = excluded_his_hydrogens.to_vec();
+    if ctx.disulfide_residues.contains(&res_path) {
+        excluded_hydrogens.push("HG");
+    }
+    if is_aa && ctx.termini == TerminiMode::Charged {
+        excluded_hydrogens.push("HXT");
+    }
+
     let mut combined_report = HydrogenationReport {
         added_hydrogens: 0,
         added_atom_names: Vec::new(),
@@ -174,7 +270,11 @@ fn hydrogenate_single_residue(
 
     // Step 1: Backbone hydrogenation for amino acid residues
     let step1_outcome = if is_aa {
-        match add_backbone_hydrogens_to_residue_in_place(residue, prev_residue) {
+        match add_backbone_hydrogens_to_residue_in_place_with_nterm(
+            residue,
+            prev_residue,
+            ctx.termini == TerminiMode::Neutral,
+        ) {
             Ok(bb_report) => {
                 combined_report.added_hydrogens += bb_report.added_hydrogens;
                 combined_report
@@ -202,7 +302,7 @@ fn hydrogenate_single_residue(
             residue,
             template,
             &options,
-            excluded_his_hydrogens,
+            &excluded_hydrogens,
         ) {
             Ok(sc_report) => {
                 combined_report.added_hydrogens += sc_report.added_hydrogens;
@@ -286,7 +386,7 @@ fn hydrogenate_single_residue(
 fn hydrogenate_chain(
     chain: &mut AtomGroup,
     db: &CcdTemplateDb,
-    his_mode: &HisHydrogenationMode,
+    ctx: &HydrogenationContext,
     report: &mut OverallHydrogenationReport,
 ) -> Result<()> {
     let mut res_keys = chain.get_group_list();
@@ -307,7 +407,7 @@ fn hydrogenate_chain(
                 None
             };
 
-            hydrogenate_single_residue(residue, prev_ref, db, his_mode, report)?;
+            hydrogenate_single_residue(residue, prev_ref, db, ctx, report)?;
 
             // Update prev_residue_snapshot for the next residue
             if is_aa && residue.has_atom("C") {
@@ -349,11 +449,34 @@ pub fn hydrogenate_atomgroup(
 ///
 /// Any other value for `his` returns a [`BridgeError::ValueError`]. Existing hydrogens
 /// in the input are never removed, and residue names remain unchanged.
+///
+/// The chain termini use [`DEFAULT_TERMINI_MODE`]; see [`hydrogenate_atomgroup_with_options`]
+/// to choose them.
 pub fn hydrogenate_atomgroup_with_his(
     group: &mut AtomGroup,
     db: &CcdTemplateDb,
     his: &str,
 ) -> Result<OverallHydrogenationReport> {
+    hydrogenate_atomgroup_with_options(group, db, his, DEFAULT_TERMINI_MODE)
+}
+
+/// Like [`hydrogenate_atomgroup_with_his`], with the protonation of the chain termini selectable.
+///
+/// `termini` is `"charged"` (default) or `"neutral"`; see [`TerminiMode`]:
+/// - `"charged"`: N-terminus `NH3+` (`H1`-`H3`; proline `H1`, `H2`), C-terminus `COO-` (no `HXT`).
+/// - `"neutral"`: N-terminus `NH2` (`H1`, `H2`; proline `H1`), C-terminus `COOH` (`HXT`).
+///
+/// Independently of `termini`, the `SG` of a cysteine in a disulfide bond (SG-SG closer than
+/// [`SSBond::SS_BOND_MAX_LENGTH`] to another cysteine `SG` of the same model) gets no `HG`.
+///
+/// Any unsupported `his` or `termini` value returns a [`BridgeError::ValueError`].
+pub fn hydrogenate_atomgroup_with_options(
+    group: &mut AtomGroup,
+    db: &CcdTemplateDb,
+    his: &str,
+    termini: &str,
+) -> Result<OverallHydrogenationReport> {
+    let termini = TerminiMode::parse(termini)?;
     let his_mode = match his {
         "auto" => {
             let his_report = his_states(group, &HisStateOptions::default());
@@ -373,21 +496,27 @@ pub fn hydrogenate_atomgroup_with_his(
         }
     };
 
+    let ctx = HydrogenationContext {
+        his_mode,
+        termini,
+        disulfide_residues: collect_disulfide_residues(group),
+    };
+
     let mut report = OverallHydrogenationReport::new();
-    traverse_and_hydrogenate(group, db, &his_mode, &mut report)?;
+    traverse_and_hydrogenate(group, db, &ctx, &mut report)?;
     Ok(report)
 }
 
 fn traverse_and_hydrogenate(
     group: &mut AtomGroup,
     db: &CcdTemplateDb,
-    his_mode: &HisHydrogenationMode,
+    ctx: &HydrogenationContext,
     report: &mut OverallHydrogenationReport,
 ) -> Result<()> {
     if group.get_number_of_groups() == 0 {
         // Leaf group with direct atoms: single residue or component
         if group.get_number_of_atoms() > 0 {
-            hydrogenate_single_residue(group, None, db, his_mode, report)?;
+            hydrogenate_single_residue(group, None, db, ctx, report)?;
         }
         return Ok(());
     }
@@ -398,7 +527,7 @@ fn traverse_and_hydrogenate(
         .all(|(_, child)| child.get_number_of_groups() == 0);
 
     if all_children_are_leaves {
-        hydrogenate_chain(group, db, his_mode, report)?;
+        hydrogenate_chain(group, db, ctx, report)?;
     } else {
         // Container group (e.g. Root, Model): sort child keys and recurse
         let mut child_keys = group.get_group_list();
@@ -406,7 +535,7 @@ fn traverse_and_hydrogenate(
 
         for key in &child_keys {
             if let Some(child) = group.get_group_mut(key) {
-                traverse_and_hydrogenate(child, db, his_mode, report)?;
+                traverse_and_hydrogenate(child, db, ctx, report)?;
             }
         }
     }
@@ -440,6 +569,26 @@ impl AtomGroup {
         his: &str,
     ) -> Result<OverallHydrogenationReport> {
         hydrogenate_atomgroup_with_his(self, db, his)
+    }
+
+    /// Adds missing hydrogens across this entire structure with explicit histidine (`his`) and
+    /// chain-terminus (`termini`) modes.
+    ///
+    /// - `termini = "charged"` (default): N-terminus `NH3+`, C-terminus `COO-` (no `HXT`).
+    /// - `termini = "neutral"`: N-terminus `NH2`, C-terminus `COOH` (with `HXT`).
+    ///
+    /// The `SG` of a cysteine in a disulfide bond never gets an `HG`.
+    ///
+    /// Passing any other value for `his` or `termini` returns [`BridgeError::ValueError`].
+    ///
+    /// Delegates to [`crate::orchestrator::hydrogenate_atomgroup_with_options`].
+    pub fn add_missing_hydrogens_with_options(
+        &mut self,
+        db: &CcdTemplateDb,
+        his: &str,
+        termini: &str,
+    ) -> Result<OverallHydrogenationReport> {
+        hydrogenate_atomgroup_with_options(self, db, his, termini)
     }
 }
 
@@ -750,8 +899,12 @@ mod tests {
         // 3. If a histidine residue has no entry in the Auto sites map, an error is returned
         let mut his_unmapped = make_his_heavy_from_ccd("HIS");
         let mut report = OverallHydrogenationReport::new();
-        let empty_auto_mode = HisHydrogenationMode::Auto(HashMap::new());
-        let err = traverse_and_hydrogenate(&mut his_unmapped, db, &empty_auto_mode, &mut report);
+        let empty_auto_ctx = HydrogenationContext {
+            his_mode: HisHydrogenationMode::Auto(HashMap::new()),
+            termini: TerminiMode::Charged,
+            disulfide_residues: HashSet::new(),
+        };
+        let err = traverse_and_hydrogenate(&mut his_unmapped, db, &empty_auto_ctx, &mut report);
         assert!(
             matches!(err, Err(BridgeError::ValueError { .. })),
             "missing path in Auto sites map must return BridgeError::ValueError"
@@ -787,11 +940,13 @@ mod tests {
             rep_native_auto.hydrogenated_residues,
             count_all_hydrogens(&ag_native)
         );
-        assert_eq!(rep_native_auto.total_added_hydrogens, 12);
-        assert_eq!(rep_native_auto.hydrogenated_residues, 12);
-        assert_eq!(count_all_hydrogens(&ag_native), 391);
+        // The default (charged termini, disulfide SG without HG) gives 8 fewer hydrogens than the
+        // former default: 6 HG on the three disulfide-bonded Cys pairs and 2 HXT on the C-termini.
+        assert_eq!(rep_native_auto.total_added_hydrogens, 4);
+        assert_eq!(rep_native_auto.hydrogenated_residues, 4);
+        assert_eq!(count_all_hydrogens(&ag_native), 383);
 
-        // Compare native 1hls with his="hip" (adds missing HE2 to the 3 HIS residues: 12 + 3 = 15 added, 394 total)
+        // Compare native 1hls with his="hip" (adds missing HE2 to the 3 HIS residues: 4 + 3 = 7 added, 386 total)
         let mut ag_native_hip = pdb.get_atomgroup(None, None).expect("1hls atomgroup");
         let rep_native_hip = ag_native_hip
             .add_missing_hydrogens_with_his(db, "hip")
@@ -802,9 +957,9 @@ mod tests {
             rep_native_hip.hydrogenated_residues,
             count_all_hydrogens(&ag_native_hip)
         );
-        assert_eq!(rep_native_hip.total_added_hydrogens, 15);
-        assert_eq!(rep_native_hip.hydrogenated_residues, 15);
-        assert_eq!(count_all_hydrogens(&ag_native_hip), 394);
+        assert_eq!(rep_native_hip.total_added_hydrogens, 7);
+        assert_eq!(rep_native_hip.hydrogenated_residues, 7);
+        assert_eq!(count_all_hydrogens(&ag_native_hip), 386);
 
         // 2. Heavy-atom-only 1hls.pdb (all hydrogens stripped first -> 0 initial hydrogens)
         let mut ag_stripped_auto = pdb.get_atomgroup(None, None).expect("1hls atomgroup");
@@ -832,9 +987,9 @@ mod tests {
             rep_stripped_auto.hydrogenated_residues,
             count_all_hydrogens(&ag_stripped_auto)
         );
-        assert_eq!(rep_stripped_auto.total_added_hydrogens, 391);
+        assert_eq!(rep_stripped_auto.total_added_hydrogens, 383);
         assert_eq!(rep_stripped_auto.hydrogenated_residues, 51);
-        assert_eq!(count_all_hydrogens(&ag_stripped_auto), 391);
+        assert_eq!(count_all_hydrogens(&ag_stripped_auto), 383);
 
         let chain_b_auto = ag_stripped_auto
             .get_group("model_1")
@@ -850,7 +1005,7 @@ mod tests {
             assert_eq!(rep_stripped_auto.residue_reports[&path].added_hydrogens, 7);
         }
 
-        // 3. Compare with his="hip" on stripped 1hls.pdb (conventional behavior -> 394 total)
+        // 3. Compare with his="hip" on stripped 1hls.pdb (conventional behavior -> 386 total)
         let mut ag_stripped_hip = pdb.get_atomgroup(None, None).expect("1hls atomgroup");
         strip_all_hydrogens(&mut ag_stripped_hip);
         let rep_stripped_hip = ag_stripped_hip
@@ -862,9 +1017,9 @@ mod tests {
             rep_stripped_hip.hydrogenated_residues,
             count_all_hydrogens(&ag_stripped_hip)
         );
-        assert_eq!(rep_stripped_hip.total_added_hydrogens, 394);
+        assert_eq!(rep_stripped_hip.total_added_hydrogens, 386);
         assert_eq!(rep_stripped_hip.hydrogenated_residues, 51);
-        assert_eq!(count_all_hydrogens(&ag_stripped_hip), 394);
+        assert_eq!(count_all_hydrogens(&ag_stripped_hip), 386);
 
         let chain_b_hip = ag_stripped_hip
             .get_group("model_1")
