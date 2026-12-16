@@ -388,6 +388,7 @@ mod tests {
     use super::*;
     use crate::ccd_templates::CcdBondTemplate;
     use crate::format::mmcif::SimpleMmcif;
+    use crate::matrix::Matrix;
     use crate::missing_atoms::ResidueStatus;
 
     fn make_atom(symbol: &str, name: &str, xyz: Position) -> Atom {
@@ -508,6 +509,56 @@ mod tests {
             let added_atom = lys.get_atom(name).expect("added atom present");
             let expected_atom = full_lys.get_atom(name).expect("template atom present");
             assert!(added_atom.xyz.distance_from(&expected_atom.xyz) < 1e-5);
+        }
+    }
+
+    /// A residue left with only `N`, `CA`, `C` has three coplanar anchors. The superposition
+    /// used to return an improper rotation for such input, which placed `O`, `CB` and the
+    /// side chain at wrong positions while still reporting `Completed`.
+    #[test]
+    fn test_three_coplanar_anchors_complete_at_template_positions() {
+        let db = CcdTemplateDb::global();
+        let opts = CompleteOptions::default();
+
+        // Rotation about z (0.9 rad) followed by x (1.1 rad), then a shift.
+        let (cz, sz) = (0.9_f64.cos(), 0.9_f64.sin());
+        let (cx, sx) = (1.1_f64.cos(), 1.1_f64.sin());
+        let rz = Matrix::from_nested_slice(&[&[cz, -sz, 0.0], &[sz, cz, 0.0], &[0.0, 0.0, 1.0]]);
+        let rx = Matrix::from_nested_slice(&[&[1.0, 0.0, 0.0], &[0.0, cx, -sx], &[0.0, sx, cx]]);
+        let rot = &rx * &rz;
+
+        for comp_id in ["ALA", "SER", "LEU", "PHE", "TRP"] {
+            let mut res = build_residue_from_template(comp_id, false, &["OXT"]);
+            res.rotate(&rot).expect("3x3 rotation");
+            res.shift_by(Position::new(-4.0, 7.5, 2.25));
+
+            let truth: Vec<(String, String, Position)> = res
+                .atoms()
+                .map(|(k, a)| (k.clone(), a.name.clone(), a.xyz))
+                .collect();
+            for (key, name, _) in &truth {
+                if !matches!(name.as_str(), "N" | "CA" | "C") {
+                    res.remove_atom(key);
+                }
+            }
+            assert_eq!(res.get_number_of_atoms(), 3, "{comp_id}");
+
+            let rep = res.complete_missing_atoms(db, &opts);
+            let r = &rep.residues[0];
+            assert_eq!(r.status, CompletionStatus::Completed, "{comp_id}");
+            assert_eq!(r.anchors, 3, "{comp_id}");
+            assert!(r.rmsd.expect("rmsd") < 1e-6, "{comp_id}: anchor rmsd");
+
+            for (_, name, orig) in &truth {
+                let atom = res
+                    .get_atom(name)
+                    .unwrap_or_else(|| panic!("{comp_id}: {name} not completed"));
+                let d = atom.xyz.distance_from(orig);
+                assert!(
+                    d < 1e-4,
+                    "{comp_id}: {name} is {d:.4} A from the template position"
+                );
+            }
         }
     }
 
