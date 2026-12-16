@@ -237,7 +237,7 @@ impl Superposer {
     /// Requires at least 3 points spanning at least 2 dimensions to uniquely determine
     /// a 3D rotation matrix. Returns true if the maximum perpendicular distance from the
     /// primary axis through the centroid is below `COLLINEARITY_TOLERANCE_ANGSTROM` (1e-4 Å).
-    fn is_collinear_or_degenerate(shifted: &[Position]) -> bool {
+    pub(crate) fn is_collinear_or_degenerate(shifted: &[Position]) -> bool {
         if shifted.len() < 3 {
             return true;
         }

@@ -5,6 +5,7 @@ use crate::atom_group::AtomGroup;
 use crate::error::{BridgeError, Result};
 use crate::matrix::{Matrix, SymmetricMatrix};
 use crate::position::Position;
+use crate::superposer::Superposer;
 use crate::vector::Vector;
 
 /// Structure for superposing two AtomGroups using Kearsley's quaternion method (1989).
@@ -61,6 +62,19 @@ impl SuperposerQuaternion {
 
         let r_a = Self::shift_positions(&positions1, center1);
         let r_b = Self::shift_positions(&positions2, center2);
+
+        // The rotation about a line (or a point) is undetermined, so a collinear or too small
+        // point set would silently give one arbitrary rotation among many. Reject it, as the
+        // Kabsch `Superposer` does.
+        if Superposer::is_collinear_or_degenerate(&r_a)
+            || Superposer::is_collinear_or_degenerate(&r_b)
+        {
+            return Err(BridgeError::value_error(
+                "positions",
+                "Common atom positions are collinear or degenerate (< 3 non-collinear points); \
+                 rigid 3D rotation cannot be determined uniquely",
+            ));
+        }
 
         let va = Self::make_va(&r_a, &r_b);
         let vb = Self::make_vb(&r_a, &r_b);
