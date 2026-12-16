@@ -320,8 +320,8 @@ impl fmt::Display for Vector {
                 write!(f, "-----------")?;
             }
             writeln!(f, "----")?;
-            for j in order..std::cmp::min(order + 10, len) {
-                write!(f, " {:10.6}", self.data[j])?;
+            for value in &self.data[order..std::cmp::min(order + 10, len)] {
+                write!(f, " {:10.6}", value)?;
             }
             writeln!(f)?;
         }

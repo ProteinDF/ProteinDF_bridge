@@ -446,8 +446,8 @@ mod tests {
                 .path
                 .split('/')
                 .find(|s| !s.is_empty() && *s != "root");
-            for q in 0..p {
-                let m_q = bond.atoms[q]
+            for (q, atom_q) in bond.atoms.iter().enumerate().take(p) {
+                let m_q = atom_q
                     .path
                     .split('/')
                     .find(|s| !s.is_empty() && *s != "root");
