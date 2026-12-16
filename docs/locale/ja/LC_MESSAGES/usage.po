@@ -512,6 +512,58 @@ msgid ""
 msgstr ""
 "水素原子を付加する (`add_missing_hydrogens()`) 前に、必ず `complete_missing_atoms()` を実行してください。先に重原子を再構築しておくことで、後続の水素配置において完全な重原子フレームワークを利用して、結合するすべての水素を正しく配置できるようになります。"
 
+#: ../../usage.md:201
+msgid "Python: adding missing hydrogens"
+msgstr "Python: 欠損水素の付加"
+
+#: ../../usage.md:203
+msgid "Hydrogen atoms can be added to an `AtomGroup` using `add_missing_hydrogens()` based on ideal coordinates from CCD residue templates:"
+msgstr "CCD 残基テンプレートの理想座標に基づいて、`add_missing_hydrogens()` で `AtomGroup` に水素原子を付加できます:"
+
+#: ../../usage.md:214
+msgid "Histidine protonation handling"
+msgstr "ヒスチジンのプロトン化の扱い"
+
+#: ../../usage.md:216
+msgid "The `his` parameter controls how histidine residues are protonated:"
+msgstr "`his` パラメータは、ヒスチジン残基をどのようにプロトン化するかを制御します:"
+
+#: ../../usage.md:218
+msgid "`\"auto\"` (default): Automatically determines the protonation state (HID, HIE, HIP, or metal-coordinated) based on metal coordination, residue name, existing hydrogens, and salt bridges (in priority order)."
+msgstr "`\"auto\"`(既定): 金属配位、残基名、既存の水素、塩橋(この優先順位)に基づいて、プロトン化状態(HID、HIE、HIP、または金属配位)を自動的に決定します。"
+
+#: ../../usage.md:221
+msgid "`\"hip\"`: Traditional full protonation behavior where both `HD1` and `HE2` are added to every histidine residue."
+msgstr "`\"hip\"`: 従来どおりの完全なプロトン化で、すべてのヒスチジン残基に `HD1` と `HE2` の両方を付加します。"
+
+#: ../../usage.md:224
+msgid "Any value other than `\"auto\"` or `\"hip\"` raises a `ValueError`."
+msgstr "`\"auto\"` と `\"hip\"` 以外の値を指定すると `ValueError` が発生します。"
+
+#: ../../usage.md:226
+msgid "Chain termini and disulfide bonds (AmberTools compatibility)"
+msgstr "鎖の末端とジスルフィド結合(AmberTools との互換性)"
+
+#: ../../usage.md:228
+msgid "The `termini` parameter controls how the polypeptide termini are protonated:"
+msgstr "`termini` パラメータは、ポリペプチドの末端をどのようにプロトン化するかを制御します:"
+
+#: ../../usage.md:230
+msgid "`\"charged\"` (default): the N-terminus is `NH3+` (`H1`, `H2`, `H3`; proline `H1`, `H2`) and the C-terminus is the carboxylate `COO-` (no `HXT`). This is the zwitterionic form that AmberTools expects (`NXXX` / `CXXX` residues such as `NCYX` and `CGLY`)."
+msgstr "`\"charged\"`(既定): N 末端は `NH3+`(`H1`、`H2`、`H3`。プロリンは `H1`、`H2`)、C 末端はカルボキシレート `COO-`(`HXT` なし)です。AmberTools が想定する両性イオン型です(`NCYX` や `CGLY` などの `NXXX` / `CXXX` 残基)。"
+
+#: ../../usage.md:233
+msgid "`\"neutral\"`: the N-terminus is `NH2` (`H1`, `H2`; proline `H1`) and the C-terminus is the carboxylic acid `COOH` (with `HXT`). The neutral amine reuses two of the three ideal `NH3+` hydrogen positions (one for proline), so its H-N-H angle is the ideal tetrahedral value rather than that of a relaxed amine."
+msgstr "`\"neutral\"`: N 末端は `NH2`(`H1`、`H2`。プロリンは `H1`)、C 末端はカルボン酸 `COOH`(`HXT` あり)です。中性のアミンは、理想的な `NH3+` の 3 つの水素位置のうち 2 つ(プロリンは 1 つ)を使い回すため、H-N-H 角は、緩和したアミンの値ではなく、理想的な正四面体角になります。"
+
+#: ../../usage.md:242
+msgid "Any other value raises a `ValueError`. Before 2026.12.2 the default added `NH3+` together with `COOH` (an `HXT` on the C-terminus); pass `termini=\"neutral\"` to get an `HXT`."
+msgstr "それ以外の値を指定すると `ValueError` が発生します。2026.12.2 より前は、既定で `NH3+` と `COOH`(C 末端の `HXT`)を組み合わせて付加していました。`HXT` が必要なときは `termini=\"neutral\"` を指定してください。"
+
+#: ../../usage.md:245
+msgid "Independently of `termini`, the `SG` atom of a cysteine in a disulfide bond (its `SG` closer than 2.31 Å to another cysteine `SG` in the same model) never receives an `HG`, because the corresponding Amber residue `CYX` has none. Cysteines outside disulfide bonds still get their `HG`."
+msgstr "`termini` とは無関係に、ジスルフィド結合にあるシステインの `SG`(同じモデル内の別のシステインの `SG` との距離が 2.31 Å 未満)には、`HG` を付加しません。対応する Amber の残基 `CYX` に `HG` がないためです。ジスルフィド結合にないシステインには、これまでどおり `HG` を付加します。"
+
 #~ msgid "`remove_wat.py`"
 #~ msgstr ""
 
