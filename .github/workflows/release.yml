@@ -112,10 +112,14 @@ jobs:
           name: sdist
           path: dist/*.tar.gz
 
+  # The GitHub Release is published as soon as the Linux wheels and the sdist are built.
+  # The macOS runner pool is often congested (the job can be cancelled while still queued),
+  # so the macOS wheel is attached by a separate job afterwards. If it fails, re-running
+  # the failed jobs builds the macOS wheel and attaches it to the existing Release.
   release:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
-    needs: [linux, macos, sdist]
+    needs: [linux, sdist]
     if: startsWith(github.ref, 'refs/tags/')
     permissions:
       contents: write
@@ -125,12 +129,17 @@ jobs:
           fetch-depth: 0
       - name: Fetch annotated tags
         run: git fetch --tags --force
-      - name: Download all artifacts
+      - name: Download Linux wheels
         uses: actions/download-artifact@v4
         with:
-          pattern: '*'
+          pattern: 'wheels-linux-*'
           path: dist
           merge-multiple: true
+      - name: Download sdist
+        uses: actions/download-artifact@v4
+        with:
+          name: sdist
+          path: dist
       - name: Inspect artifacts
         run: ls -la dist/
       - name: Create GitHub Release
@@ -143,3 +152,24 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-from-tag
           fi
+
+  release-macos:
+    name: Attach macOS wheel to the Release
+    runs-on: ubuntu-latest
+    needs: [release, macos]
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - name: Download macOS wheel
+        uses: actions/download-artifact@v4
+        with:
+          name: wheels-macos-aarch64
+          path: dist
+      - name: Inspect artifacts
+        run: ls -la dist/
+      - name: Upload to the Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.whl --clobber
