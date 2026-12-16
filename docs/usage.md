@@ -223,3 +223,9 @@ The `his` parameter controls how histidine residues are protonated:
 
 Any value other than `"auto"` or `"hip"` raises a `ValueError`.
 
+### Disulfide bonds
+
+The `SG` atom of a cysteine in a disulfide bond (its `SG` closer than 2.31 Å to another
+cysteine `SG` in the same model) never receives an `HG`, because the corresponding Amber
+residue `CYX` has none. Cysteines outside disulfide bonds still get their `HG`.
+

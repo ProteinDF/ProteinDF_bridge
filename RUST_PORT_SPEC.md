@@ -533,6 +533,12 @@ Phase 8/9と同様、本機能のスコープには含めない。PR#40完了後
 
 検証: `tests/test_hydrogen_geometry.rs`(1hls・2MGO・2FB4で、追加した全ての水素が親の重原子から妥当な距離にある)、`tests/test_superposer.rs`(3点の同一平面のフィットでも、回転行列が直交し、平面外の点が正しく移る)。局所フィットを外した全体フィットだけでは、`Superposer`の修正後も1hlsで約4割が範囲外になり、両方の修正が必要であることを確認した。
 
+#### ジスルフィド結合の`SG`には`HG`を付けない(2026-12-16)
+
+`add_missing_hydrogens`の出力がAmberTools(`tleap`)で読めない問題の1つ目(ジスルフィドの`SG`に`HG`)に対応した。Amberの`CYX`には`HG`がない。モデル内で`SG`どうしが`SSBond::SS_BOND_MAX_LENGTH`(2.31 Å)未満の`CYS`/`CYX`を、走査の前に集めておき(`orchestrator.rs`の`collect_disulfide_residues`。ヒスチジンの状態を先に調べるのと同じ作り)、その残基の`HG`を除外リストに加える。常に有効で、引数はない。ジスルフィドでない`CYS`は、これまでどおり`HG`が付く。既定の動作が変わり、`1hls`(3組のジスルフィド)の水素の総数は391から385になる(`HG` 6個)。
+
+検証: `tests/test_hydrogen_disulfide.rs`(2MGOで、ジスルフィドの`SG`に`HG`がない、ジスルフィドを外した`SG`には`HG`が付く)。
+
 ### 3.17 PDBx/mmCIF構造の書き出し(完了: 2026-10-03、developにマージ済み)
 
 #### 背景
