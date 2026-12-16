@@ -533,11 +533,15 @@ Phase 8/9と同様、本機能のスコープには含めない。PR#40完了後
 
 検証: `tests/test_hydrogen_geometry.rs`(1hls・2MGO・2FB4で、追加した全ての水素が親の重原子から妥当な距離にある)、`tests/test_superposer.rs`(3点の同一平面のフィットでも、回転行列が直交し、平面外の点が正しく移る)。局所フィットを外した全体フィットだけでは、`Superposer`の修正後も1hlsで約4割が範囲外になり、両方の修正が必要であることを確認した。
 
-#### ジスルフィド結合の`SG`には`HG`を付けない(2026-12-16)
+#### AmberTools互換の水素付加(2026-12-16)
 
-`add_missing_hydrogens`の出力がAmberTools(`tleap`)で読めない問題の1つ目(ジスルフィドの`SG`に`HG`)に対応した。Amberの`CYX`には`HG`がない。モデル内で`SG`どうしが`SSBond::SS_BOND_MAX_LENGTH`(2.31 Å)未満の`CYS`/`CYX`を、走査の前に集めておき(`orchestrator.rs`の`collect_disulfide_residues`。ヒスチジンの状態を先に調べるのと同じ作り)、その残基の`HG`を除外リストに加える。常に有効で、引数はない。ジスルフィドでない`CYS`は、これまでどおり`HG`が付く。既定の動作が変わり、`1hls`(3組のジスルフィド)の水素の総数は391から385になる(`HG` 6個)。
+`add_missing_hydrogens`の出力がAmberTools(`tleap`)で読めない問題(ジスルフィドの`SG`に`HG`、C末端に`HXT`)に対応した。
 
-検証: `tests/test_hydrogen_disulfide.rs`(2MGOで、ジスルフィドの`SG`に`HG`がない、ジスルフィドを外した`SG`には`HG`が付く)。
+1. **ジスルフィド結合の`SG`には`HG`を付けない。** モデル内で`SG`どうしが`SSBond::SS_BOND_MAX_LENGTH`(2.31 Å)未満の`CYS`/`CYX`を、走査の前に集めておき(`orchestrator.rs`の`collect_disulfide_residues`。ヒスチジンの状態を先に調べるのと同じ作り)、その残基の`HG`を除外リストに加える。常に有効で、引数はない。ジスルフィドでない`CYS`は、これまでどおり`HG`が付く。
+2. **末端の扱いを選べるようにした(`termini`)。** `"charged"`(既定): N末端`NH3+`(`H1`〜`H3`、PROは`H1`・`H2`)、C末端`COO-`(`HXT`なし)。`"neutral"`: N末端`NH2`(`H1`・`H2`、PROは`H1`)、C末端`COOH`(`HXT`あり)。N末端は`build_nterm_hydrogens_with(residue, neutral)`、`HXT`は除外リストで切り替える。中性のアミンは、`NH3+`の四面体の位置のうち2つ(PROは1つ)を使う近似である。`AtomGroup::add_missing_hydrogens_with_options(db, his, termini)`・`hydrogenate_atomgroup_with_options`・`TerminiMode`・Pythonの`add_missing_hydrogens(db=None, his="auto", termini="charged")`を追加した。コンポーネント単位の`add_hydrogens_to_component*`は変えていない(`OXT`があれば`HXT`が付く)。
+3. **既定の動作が変わった。** これまでの既定は、`NH3+`と`COOH`が混在していた(`HXT`あり)。既定を`"charged"`にしたため、`HXT`は付かなくなる。`1hls`(3組のジスルフィド、C末端2つ)の水素の総数は391から383になる(`HG` 6個と`HXT` 2個)。以前の`HXT`が必要なら`termini="neutral"`を指定する。
+
+検証: `tests/test_hydrogen_termini.rs`(2MGOで、ジスルフィドの`SG`に`HG`がない、C末端に`HXT`がない、N末端が`NH3+`、中性の指定、ジスルフィドを外した`SG`には`HG`が付く、不正な値の拒否)。`2MGO`(オキシトシン)の出力を、`tleap`(`leaprc.protein.ff14SB`、`bond protein.1.SG protein.6.SG`)で読めることを確認した(水素をすべて取り除いた入力でも同様)。`termini="neutral"`は、Amberの`CGLY`(カルボキシレート)と`HXT`が両立しないため、`tleap`では読めない(想定どおり)。
 
 ### 3.17 PDBx/mmCIF構造の書き出し(完了: 2026-10-03、developにマージ済み)
 

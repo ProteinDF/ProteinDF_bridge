@@ -223,9 +223,27 @@ The `his` parameter controls how histidine residues are protonated:
 
 Any value other than `"auto"` or `"hip"` raises a `ValueError`.
 
-### Disulfide bonds
+### Chain termini and disulfide bonds (AmberTools compatibility)
 
-The `SG` atom of a cysteine in a disulfide bond (its `SG` closer than 2.31 Å to another
-cysteine `SG` in the same model) never receives an `HG`, because the corresponding Amber
-residue `CYX` has none. Cysteines outside disulfide bonds still get their `HG`.
+The `termini` parameter controls how the polypeptide termini are protonated:
+
+- `"charged"` (default): the N-terminus is `NH3+` (`H1`, `H2`, `H3`; proline `H1`, `H2`)
+  and the C-terminus is the carboxylate `COO-` (no `HXT`). This is the zwitterionic form
+  that AmberTools expects (`NXXX` / `CXXX` residues such as `NCYX` and `CGLY`).
+- `"neutral"`: the N-terminus is `NH2` (`H1`, `H2`; proline `H1`) and the C-terminus is
+  the carboxylic acid `COOH` (with `HXT`). The neutral amine reuses two of the three ideal
+  `NH3+` hydrogen positions (one for proline), so its H-N-H angle is the ideal tetrahedral
+  value rather than that of a relaxed amine.
+
+```python
+report = ag.add_missing_hydrogens(termini="neutral")
+```
+
+Any other value raises a `ValueError`. Before 2026.12.2 the default added `NH3+` together
+with `COOH` (an `HXT` on the C-terminus); pass `termini="neutral"` to get an `HXT`.
+
+Independently of `termini`, the `SG` atom of a cysteine in a disulfide bond (its `SG`
+closer than 2.31 Å to another cysteine `SG` in the same model) never receives an `HG`,
+because the corresponding Amber residue `CYX` has none. Cysteines outside disulfide
+bonds still get their `HG`.
 

@@ -2108,30 +2108,42 @@ impl PyAtomGroup {
     ///         metal coordination, residue name, existing hydrogens, salt bridges,
     ///         and heavy-atom burial (priority order). "hip" adds both HD1 and HE2
     ///         (traditional full protonation behavior). Defaults to "auto".
+    ///     termini (str, optional): Protonation of the polypeptide termini.
+    ///         Must be either "charged" or "neutral". "charged" gives NH3+ at the
+    ///         N-terminus (H1, H2, H3; proline H1, H2) and the carboxylate COO- at the
+    ///         C-terminus (no HXT), the zwitterionic form used by Amber. "neutral" gives
+    ///         NH2 (H1, H2; proline H1) and the carboxylic acid COOH (with HXT). The
+    ///         neutral amine reuses two of the three ideal NH3+ hydrogen positions.
+    ///         Defaults to "charged".
+    ///
+    /// The SG atom of a cysteine in a disulfide bond (SG-SG closer than 2.31 A to another
+    /// cysteine SG of the same model) never gets an HG, whatever the options.
     ///
     /// Returns:
     ///     OverallHydrogenationReport: Summary report of added hydrogens.
     ///
     /// Raises:
-    ///     ValueError: If `his` is neither "auto" nor "hip".
-    #[pyo3(signature = (db=None, his="auto"))]
+    ///     ValueError: If `his` is neither "auto" nor "hip", or `termini` is neither
+    ///         "charged" nor "neutral".
+    #[pyo3(signature = (db=None, his="auto", termini="charged"))]
     pub fn add_missing_hydrogens(
         &mut self,
         py: Python<'_>,
         db: Option<&PyCcdTemplateDb>,
         his: &str,
+        termini: &str,
     ) -> PyResult<PyOverallHydrogenationReport> {
         let core_db = match db {
             Some(d) => &d.inner,
             None => CoreCcdTemplateDb::global(),
         };
         let mut core = self.to_core(py);
-        let report =
-            core.add_missing_hydrogens_with_his(core_db, his)
-                .map_err(|err| match err {
-                    BridgeError::ValueError { .. } => PyValueError::new_err(err.to_string()),
-                    other => to_py_err(other),
-                })?;
+        let report = core
+            .add_missing_hydrogens_with_options(core_db, his, termini)
+            .map_err(|err| match err {
+                BridgeError::ValueError { .. } => PyValueError::new_err(err.to_string()),
+                other => to_py_err(other),
+            })?;
         self.update_from_core(py, core)?;
         PyOverallHydrogenationReport::new(py, report)
     }

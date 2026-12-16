@@ -99,6 +99,24 @@ pub fn build_backbone_amide_hydrogen(
 /// or if the $CA \to N$ vector is exactly collinear with the reference Z axis resulting
 /// in a zero cross product during rotation matrix calculation.
 pub fn build_nterm_hydrogens(residue: &AtomGroup) -> Result<Vec<(String, Atom)>> {
+    build_nterm_hydrogens_with(residue, false)
+}
+
+/// Builds N-terminal hydrogens, either charged (`neutral == false`, the same as
+/// [`build_nterm_hydrogens`]) or neutral (`neutral == true`).
+///
+/// - Charged: `NH3+` (`H1`, `H2`, `H3`); proline `NH2+` (`H1`, `H2`).
+/// - Neutral: `NH2` (`H1`, `H2`); proline `NH` (`H1`).
+///
+/// The neutral amine reuses the tetrahedral `NH3` positions (two of the three, one for proline),
+/// so the H-N-H angle is the ideal tetrahedral one rather than that of a relaxed amine.
+///
+/// # Errors
+/// Same as [`build_nterm_hydrogens`].
+pub fn build_nterm_hydrogens_with(
+    residue: &AtomGroup,
+    neutral: bool,
+) -> Result<Vec<(String, Atom)>> {
     let n = residue
         .get_atom("N")
         .ok_or_else(|| BridgeError::input_error("residue", "missing 'N' atom for N-terminus"))?;
@@ -123,10 +141,11 @@ pub fn build_nterm_hydrogens(residue: &AtomGroup) -> Result<Vec<(String, Atom)>>
     let mut result = Vec::new();
     let is_pro = residue.name == "PRO";
 
-    let h_names: &[&str] = if is_pro {
-        &["H1", "H2"]
-    } else {
-        &["H1", "H2", "H3"]
+    let h_names: &[&str] = match (is_pro, neutral) {
+        (true, true) => &["H1"],
+        (true, false) => &["H1", "H2"],
+        (false, true) => &["H1", "H2"],
+        (false, false) => &["H1", "H2", "H3"],
     };
 
     for &h_name in h_names {
@@ -165,6 +184,17 @@ pub fn build_nterm_hydrogens(residue: &AtomGroup) -> Result<Vec<(String, Atom)>>
 pub fn add_backbone_hydrogens_to_residue_in_place(
     residue: &mut AtomGroup,
     prev_residue: Option<&AtomGroup>,
+) -> Result<HydrogenationReport> {
+    add_backbone_hydrogens_to_residue_in_place_with_nterm(residue, prev_residue, false)
+}
+
+/// Same as [`add_backbone_hydrogens_to_residue_in_place`], with the N-terminal protonation
+/// selectable: `neutral_nterm == false` gives `NH3+` (`H1`-`H3`; proline `H1`, `H2`),
+/// `true` gives `NH2` (`H1`, `H2`; proline `H1`). See [`build_nterm_hydrogens_with`].
+pub fn add_backbone_hydrogens_to_residue_in_place_with_nterm(
+    residue: &mut AtomGroup,
+    prev_residue: Option<&AtomGroup>,
+    neutral_nterm: bool,
 ) -> Result<HydrogenationReport> {
     let mut staged = Vec::new();
     let mut removed_atom_names = Vec::new();
@@ -224,7 +254,7 @@ pub fn add_backbone_hydrogens_to_residue_in_place(
         }
     } else {
         // True N-terminal residue
-        let nterm_hydrogens = build_nterm_hydrogens(residue)?;
+        let nterm_hydrogens = build_nterm_hydrogens_with(residue, neutral_nterm)?;
         for (h_name, atom) in nterm_hydrogens {
             if !residue.has_atom(&h_name) {
                 staged.push((h_name, atom));
