@@ -175,3 +175,106 @@ fn test_quaternion_no_common_atoms_error() {
     let result = SuperposerQuaternion::new(&ag1, &ag2);
     assert!(result.is_err());
 }
+
+fn rotate_about_axis(p: [f64; 3], axis: [f64; 3], angle: f64) -> [f64; 3] {
+    let n = (axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]).sqrt();
+    let k = [axis[0] / n, axis[1] / n, axis[2] / n];
+    let (s, c) = angle.sin_cos();
+    let dot = k[0] * p[0] + k[1] * p[1] + k[2] * p[2];
+    let cross = [
+        k[1] * p[2] - k[2] * p[1],
+        k[2] * p[0] - k[0] * p[2],
+        k[0] * p[1] - k[1] * p[0],
+    ];
+    [
+        p[0] * c + cross[0] * s + k[0] * dot * (1.0 - c),
+        p[1] * c + cross[1] * s + k[1] * dot * (1.0 - c),
+        p[2] * c + cross[2] * s + k[2] * dot * (1.0 - c),
+    ]
+}
+
+/// Coplanar point sets are fine for the quaternion method: the rotation is determined and the
+/// fit keeps an out-of-plane point in the right place.
+#[test]
+fn test_quaternion_coplanar_points_superpose() {
+    let sets: [(&str, Vec<[f64; 3]>); 2] = [
+        (
+            "coplanar 3",
+            vec![[0.0, 0.0, 0.0], [1.52, 0.0, 0.0], [2.2, 1.33, 0.0]],
+        ),
+        (
+            "coplanar 6",
+            vec![
+                [0.0, 0.0, 0.0],
+                [1.5, 0.0, 0.0],
+                [0.4, 1.3, 0.0],
+                [2.2, 2.1, 0.0],
+                [-1.0, 1.7, 0.0],
+                [3.0, -1.0, 0.0],
+            ],
+        ),
+    ];
+    let probe = [0.6, 0.9, 0.95];
+    let (axis, angle) = ([1.0, 2.0, 3.0], 1.1);
+    let shift = [5.0, -3.0, 2.0];
+    let place = |p: [f64; 3]| {
+        let q = rotate_about_axis(p, axis, angle);
+        Position::new(q[0] + shift[0], q[1] + shift[1], q[2] + shift[2])
+    };
+
+    for (label, pts) in sets {
+        let mut ag1 = AtomGroup::new();
+        let mut ag2 = AtomGroup::new();
+        for (i, p) in pts.iter().enumerate() {
+            let name = format!("P{i}");
+            ag1.set_atom(&name, make_atom(&name, Position::new(p[0], p[1], p[2])));
+            ag2.set_atom(&name, make_atom(&name, place(*p)));
+        }
+        let sq = SuperposerQuaternion::new(&ag1, &ag2).unwrap();
+        assert!(sq.rmsd() < 1e-8, "{label}: rmsd {}", sq.rmsd());
+
+        let mut probe_group = AtomGroup::new();
+        probe_group.set_atom(
+            "X",
+            make_atom("X", Position::new(probe[0], probe[1], probe[2])),
+        );
+        let moved_probe = sq.superimpose(&probe_group).unwrap();
+        let d = moved_probe
+            .get_atom("X")
+            .unwrap()
+            .xyz
+            .distance_from(&place(probe));
+        assert!(d < 1e-6, "{label}: probe is {d} A off");
+    }
+}
+
+/// A collinear (or too small) point set leaves the rotation about the line undetermined, so
+/// the fit is rejected instead of silently returning one arbitrary rotation.
+#[test]
+fn test_quaternion_rejects_collinear_and_too_few_points() {
+    let line = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0], [3.0, 0.0, 0.0]];
+    let cases: [(&str, &[[f64; 3]]); 3] = [
+        ("collinear 3", &line),
+        ("two points", &line[..2]),
+        ("one point", &line[..1]),
+    ];
+    for (label, pts) in cases {
+        let mut ag1 = AtomGroup::new();
+        let mut ag2 = AtomGroup::new();
+        for (i, p) in pts.iter().enumerate() {
+            let name = format!("P{i}");
+            ag1.set_atom(&name, make_atom(&name, Position::new(p[0], p[1], p[2])));
+            ag2.set_atom(
+                &name,
+                make_atom(&name, Position::new(p[0] + 1.0, p[1] - 2.0, p[2] + 0.5)),
+            );
+        }
+        let err = SuperposerQuaternion::new(&ag1, &ag2)
+            .err()
+            .unwrap_or_else(|| panic!("{label}: expected an error"));
+        assert!(
+            err.to_string().contains("collinear or degenerate"),
+            "{label}: {err}"
+        );
+    }
+}
